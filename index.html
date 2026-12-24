@@ -39,11 +39,14 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
 .pill{background:#edf6f1;border:1px solid #c9e4d6;color:#1c5b43;padding:8px 14px;border-radius:10px;font-weight:800;font-size:1rem}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#e0a030;margin-left:8px;vertical-align:middle}
 .dot.ok{background:#2b9a66}.dot.bad{background:#d24a3a}
-.hero{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.hero{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
 .hbtn{border-radius:18px;padding:22px;text-align:left;min-height:128px;display:flex;flex-direction:column;justify-content:space-between;border:2px solid transparent}
 .hbtn:active{transform:scale(.985)}
 .hbtn.in{background:#1f6b4e;color:#fff;box-shadow:0 8px 20px rgba(31,107,78,.24)}
 .hbtn.out{background:#fff;color:#1f2735;border-color:#e4cbb8}
+.hbtn.health{background:#fff;color:#1f2735;border-color:#b9d8e6}
+.hbtn .tt{white-space:nowrap}
+@media (max-width:980px){.hbtn{padding:16px 14px}.hbtn .tt{font-size:1.3rem}.hbtn .ds{font-size:.9rem}}
 .hbtn:disabled{opacity:.55}
 .hbtn .ic{font-size:2rem}
 .hbtn .tt{font-size:1.5rem;font-weight:800;margin:6px 0 2px}
@@ -52,7 +55,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
 .card h2{margin:0 0 10px;font-size:1.05rem}
 .grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
 @media (max-width:900px){.grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
-@media (max-width:620px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.hero{grid-template-columns:1fr}.date,.clock{font-size:1.3rem}}
+@media (max-width:620px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.hero{grid-template-columns:repeat(2,minmax(0,1fr))}.hbtn{min-height:104px}.date,.clock{font-size:1.3rem}}
 .tile{border:2px solid #dfd9cc;background:#fcfbf8;border-radius:13px;padding:10px 12px;text-align:left;min-height:74px;display:flex;flex-direction:column;justify-content:space-between}
 .tile:active{background:#e8f4ee;border-color:#2b7a5b}
 .tile.done{background:#eef5f1;border-color:#c2dfd0;opacity:.7}
@@ -250,6 +253,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
       h('div', { class: 'hero' },
         h('button', { class: 'hbtn in', onclick: openCheckin }, h('span', { class: 'ic', text: '📸' }), h('span', null, h('div', { class: 'tt', text: '출석' }), h('div', { class: 'ds', text: '이름을 누르면 2초 뒤 사진을 찍어요' }))),
         h('button', { class: 'hbtn out', id: 'leave', onclick: openLeave }, h('span', { class: 'ic', text: '🚪' }), h('span', null, h('div', { class: 'tt', text: '조퇴 · 지각' }), h('div', { class: 'ds', id: 'leaveds', text: '외출 · 결과도 여기서 알려요' }))),
+        h('button', { class: 'hbtn health', id: 'health', onclick: function () { openLeave(true); } }, h('span', { class: 'ic', text: '🩺' }), h('span', null, h('div', { class: 'tt', text: '보건실 이용' }), h('div', { class: 'ds', id: 'healthds', text: '보건실에 갈 때 여기서 알려요' }))),
         h('button', { class: 'hbtn call', id: 'call', onclick: function () { if (S.calls.length) openCalls(); else toast('지금은 호출이 없어요'); } }, h('span', { class: 'ic', text: '📣' }), h('span', null, h('div', { class: 'tt', text: '호출' }), h('div', { class: 'ds', id: 'callds', text: '지금은 호출이 없어요' })))),
       h('div', { class: 'board', id: 'board' }),
       h('div', { class: 'card donecard' }, h('h2', { text: '오늘 출석한 친구' }), list)));
@@ -260,8 +264,11 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
     var lateN = S.att.filter(isLate).length;
     pill.textContent = '출석 ' + (S.att.length - lateN) + (lateN ? ' · 지각 ' + lateN : '') + ' / ' + S.students.length + '명';
     dot.className = 'dot' + (S.link === 'ok' ? ' ok' : S.link === 'bad' ? ' bad' : '');
-    var lw = (S.leaves || []).filter(function (x) { return x.status === '대기'; }).length, lr = (S.leaves || []).filter(function (x) { return x.status === '재시도 요청'; }).length, ld = $('leaveds');
-    if (ld) ld.textContent = (S.leaves || []).length ? '오늘 신청 ' + S.leaves.length + '건' + (lw ? ' · 기다리는 중 ' + lw + '건' : '') + (lr ? ' · 재시도 요청 ' + lr + '건' : '') : '외출 · 결과도 여기서 알려요';
+    [['leaveds', false, '외출 · 결과도 여기서 알려요'], ['healthds', true, '보건실에 갈 때 여기서 알려요']].forEach(function (k) {   // 칸마다 오늘 신청 건수 (조퇴 · 지각 칸과 보건실 이용 칸은 따로 세요)
+      var el = $(k[0]), all = (S.leaves || []).filter(function (x) { return (x.kind === '보건실 이용') === k[1]; });
+      var lw = all.filter(function (x) { return x.status === '대기'; }).length, lr = all.filter(function (x) { return x.status === '재시도 요청'; }).length;
+      if (el) el.textContent = all.length ? '오늘 신청 ' + all.length + '건' + (lw ? ' · 기다리는 중 ' + lw + '건' : '') + (lr ? ' · 재시도 요청 ' + lr + '건' : '') : k[2];
+    });
     var cb = $('call'), cd = $('callds');
     if (cb) { cb.className = 'hbtn call' + (S.calls.length ? ' on' : ''); cd.textContent = S.calls.length ? S.calls.map(function (c) { return c.no + '번 ' + c.name; }).slice(0, 2).join(', ') + (S.calls.length > 2 ? ' 외 ' + (S.calls.length - 2) + '명' : '') + ' · 눌러서 확인해요' : '지금은 호출이 없어요'; }
     list.textContent = '';
@@ -528,48 +535,49 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
   }
   /* ───────── 조퇴 · 지각 · 외출 · 결과 신청 ───────── */
   var LV_AFTER = ['지금', '1교시 후', '2교시 후', '3교시 후', '4교시 후', '점심시간', '5교시 후', '6교시 후'], LV_BACK = ['2교시 전', '3교시 전', '4교시 전', '점심시간', '5교시 전', '6교시 전', '7교시 전'];
-  var LV_PER = ['1교시', '2교시', '3교시', '4교시', '5교시', '6교시', '7교시'], LV_WHY = ['병원진료', '보건실 이용', '가정 일', '대회 · 행사', '기타'];
-  function lvOf(no) { return (S.leaves || []).filter(function (x) { return x.no === no; }); }
+  var LV_PER = ['1교시', '2교시', '3교시', '4교시', '5교시', '6교시', '7교시'], LV_WHY = ['병원진료', '가정 일', '대회 · 행사', '기타'], LV_HEALTH = '보건실 이용';   // 보건실 이용은 첫 화면에 따로 있는 칸에서 알려요 (담임 · 보건 선생님이 함께 받아요)
+  function lvOf(no, health) { return (S.leaves || []).filter(function (x) { return x.no === no && (health === undefined || (x.kind === LV_HEALTH) === !!health); }); }
   function lvWord(x) { return x.status === '대기' ? '기다리는 중' : x.status; }
   function lvCls(x) { return x.status === '대기' ? '' : (x.status === '반려' || x.status === '재시도 요청' ? ' no' : ' ok'); }
   function lvWhenText(x) { return x.kind === '지각' ? '' : x.when + (x.back ? ' → ' + x.back : ''); }
-  function openLeave() {
-    openModal('🚪 조퇴 · 지각 · 외출 · 결과 · 내 이름을 눌러요');
+  function openLeave(health) {
+    health = health === true;
+    openModal(health ? '🩺 보건실 이용 · 내 이름을 눌러요' : '🚪 조퇴 · 지각 · 외출 · 결과 · 내 이름을 눌러요');
     var body = $('mbody'), grid = h('div', { class: 'grid' });
     if (!S.students.length) { body.appendChild(h('p', { class: 'msg', text: '이 반 학생 명단이 비어 있어요. 담임 선생님께 알려 주세요.' })); return; }
     S.students.forEach(function (s) {
-      var mine = lvOf(s.no), last = mine[mine.length - 1];
-      grid.appendChild(h('button', { class: 'tile', onclick: function () { leaveForm(s); } },
-        h('span', { class: 'n', text: s.no + '번' }), h('span', { class: 'nm fit', text: s.name }), h('span', { class: 'st' + (last ? (last.status === '대기' ? ' wait' : last.status === '반려' || last.status === '재시도 요청' ? ' no' : '') : ''), text: last ? last.kind + ' ' + lvWord(last) : '' })));
+      var mine = lvOf(s.no, health), last = mine[mine.length - 1];
+      grid.appendChild(h('button', { class: 'tile', onclick: function () { leaveForm(s, health); } },
+        h('span', { class: 'n', text: s.no + '번' }), h('span', { class: 'nm fit', text: s.name }), h('span', { class: 'st' + (last ? (last.status === '대기' ? ' wait' : last.status === '반려' || last.status === '재시도 요청' ? ' no' : '') : ''), text: last ? (health ? '' : last.kind + ' ') + lvWord(last) : '' })));
     });
     body.appendChild(grid); fitAll();
   }
-  function leaveForm(s) {
-    openModal('🚪 ' + s.no + '번 ' + s.name);
-    var body = $('mbody'), F = { kind: '', when: '', back: '', why: '', text: '' }, busy = false, note = '';
+  function leaveForm(s, health) {
+    openModal((health ? '🩺 ' : '🚪 ') + s.no + '번 ' + s.name);
+    var body = $('mbody'), F = { kind: health ? LV_HEALTH : '', when: '', back: '', why: health ? LV_HEALTH : '', text: '' }, busy = false, note = '';
     function opts(list, key, after) { return h('div', { class: 'opts' }, list.map(function (v) { return h('button', { class: 'opt' + (F[key] === v ? ' on' : ''), type: 'button', onclick: function () { F[key] = v; if (after) after(); note = ''; draw(); } }, v); })); }
     function ready() { return F.kind && (F.kind === '지각' || F.when) && (F.kind !== '외출' || F.back) && F.why && (F.why !== '기타' || F.text.trim().length >= 2); }
     function draw() {
       body.textContent = '';
-      var mine = lvOf(s.no);
+      var mine = lvOf(s.no, health);
       if (mine.length) body.appendChild(h('div', { class: 'lvmine' }, mine.map(function (x) {
         return h('div', { class: 'lvrow' }, h('span', { class: 'w', text: x.kind + (lvWhenText(x) ? ' · ' + lvWhenText(x) : '') + ' · ' + x.time.slice(0, 5) + ' 신청' }), h('span', { class: 'lvs' + lvCls(x), text: lvWord(x) }),
           x.status === '대기' ? h('button', { type: 'button', onclick: function () { if (busy) return; busy = true; call({ a: 'leave_cancel', id: x.id, no: s.no }).then(function (r) { busy = false; note = r.ok ? '' : (r.error || '거두지 못했어요.'); if (!S.token) return; refresh().then(draw); }); } }, '거두기') : null);
       })));
       if (mine.some(function (x) { return x.status === '재시도 요청'; })) body.appendChild(h('p', { class: 'msg bad', text: '🔁 재시도 요청: 선생님이 20분 안에 확인하지 못했어요. 아래에서 다시 신청하거나 선생님께 직접 말씀드려 주세요.' }));
-      body.appendChild(h('div', { class: 'lvq', text: '① 무엇을 알리나요?' })); body.appendChild(opts(['조퇴', '지각', '외출', '결과'], 'kind', function () { F.when = ''; F.back = ''; }));
-      if (F.kind && F.kind !== '지각') { body.appendChild(h('div', { class: 'lvq', text: F.kind === '결과' ? '② 어느 시간에 빠지나요?' : '② 언제 나가나요?' })); body.appendChild(opts(F.kind === '결과' ? LV_PER : LV_AFTER, 'when')); }
+      body.appendChild(h('div', { class: 'lvq', text: '① 무엇을 알리나요?' })); body.appendChild(opts(health ? [LV_HEALTH] : ['조퇴', '지각', '외출', '결과'], 'kind', function () { F.when = ''; F.back = ''; }));
+      if (F.kind && F.kind !== '지각') { body.appendChild(h('div', { class: 'lvq', text: F.kind === '결과' ? '② 어느 시간에 빠지나요?' : health ? '② 언제 가나요?' : '② 언제 나가나요?' })); body.appendChild(opts(F.kind === '결과' ? LV_PER : LV_AFTER, 'when')); }
       if (F.kind === '외출') { body.appendChild(h('div', { class: 'lvq', text: '③ 언제 돌아오나요?' })); body.appendChild(opts(LV_BACK, 'back')); }
       if (F.kind) {
-        body.appendChild(h('div', { class: 'lvq', text: (F.kind === '지각' ? '② ' : F.kind === '외출' ? '④ ' : '③ ') + '사유를 골라요' })); body.appendChild(opts(LV_WHY, 'why'));
-        var inp = h('input', { class: 'lvin', type: 'text', maxlength: '30', placeholder: F.why === '기타' ? '사유를 적어요 (꼭 적어요 · 30자까지)' : '더 알릴 말이 있으면 적어요 (30자까지)', 'aria-label': '사유 자세히', value: F.text });
-        var send = h('button', { class: 'btn', style: 'width:100%;margin-top:14px', disabled: ready() && !busy ? null : 'disabled', text: busy ? '보내는 중…' : '담임 선생님께 보내기', onclick: function () {
+        body.appendChild(h('div', { class: 'lvq', text: (F.kind === '지각' ? '② ' : F.kind === '외출' ? '④ ' : '③ ') + (health ? '메모' : '사유를 골라요') })); if (!health) body.appendChild(opts(LV_WHY, 'why'));
+        var inp = h('input', { class: 'lvin', type: 'text', maxlength: '30', placeholder: health ? '어디가 불편한지 적어요 (안 적어도 돼요 · 30자까지)' : F.why === '기타' ? '사유를 적어요 (꼭 적어요 · 30자까지)' : '더 알릴 말이 있으면 적어요 (30자까지)', 'aria-label': '사유 자세히', value: F.text });
+        var send = h('button', { class: 'btn', style: 'width:100%;margin-top:14px', disabled: ready() && !busy ? null : 'disabled', text: busy ? '보내는 중…' : health ? '담임 · 보건 선생님께 보내기' : '담임 선생님께 보내기', onclick: function () {
           if (busy || !ready()) return; busy = true; note = ''; draw();
           call({ a: 'leave', no: s.no, kind: F.kind, when: F.when, back: F.back, reason: F.why + (F.text.trim() ? ': ' + F.text.trim() : '') }).then(function (r) {
             busy = false; if (!S.token) return;
             if (!r.ok) { note = r.error || '보내지 못했어요.'; draw(); return; }
             refresh().then(function () { body.textContent = ''; $('mtitle').textContent = '보냈어요';
-              body.appendChild(h('div', { class: 'result' }, h('div', { text: s.no + '번 ' + s.name }), h('div', { class: 'big', text: F.kind + (F.kind === '지각' ? ' 알림을 보냈어요' : ' 신청을 보냈어요') }), h('div', { class: 'muted', text: (F.why === '보건실 이용' ? '담임 선생님과 보건 선생님께 갔어요. 한 분이 확인하면' : '담임 선생님이 확인하면') + ' 이 화면의 내 이름에 결과가 보여요' })));
+              body.appendChild(h('div', { class: 'result' }, h('div', { text: s.no + '번 ' + s.name }), h('div', { class: 'big', text: F.kind + (F.kind === '지각' ? ' 알림을 보냈어요' : ' 신청을 보냈어요') }), h('div', { class: 'muted', text: (health ? '담임 선생님과 보건 선생님께 갔어요. 한 분이 확인하면' : '담임 선생님이 확인하면') + ' 이 화면의 내 이름에 결과가 보여요' })));
               closeModal.t = setTimeout(closeModal, 4000); });
           });
         } });
