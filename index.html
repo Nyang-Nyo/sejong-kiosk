@@ -36,6 +36,8 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
 .pill{background:#edf6f1;border:1px solid #c9e4d6;color:#1c5b43;padding:8px 14px;border-radius:10px;font-weight:800;font-size:1rem}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#e0a030;margin-left:8px;vertical-align:middle}
 .dot.ok{background:#2b9a66}.dot.bad{background:#d24a3a}
+.fs{margin-left:10px;height:2.1rem;padding:0 .7rem;border-radius:.65rem;background:#fff;border:1px solid #d8d1c3;color:#465061;font-weight:800;font-size:.85rem;white-space:nowrap;vertical-align:middle}
+.right{display:flex;align-items:center}
 .hero{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
 .hbtn{border-radius:18px;padding:22px;text-align:left;min-height:128px;display:flex;flex-direction:column;justify-content:space-between;border:2px solid transparent}
 .hbtn:active{transform:scale(.985)}
@@ -199,7 +201,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
     tick(); timers.push(setInterval(tick, 1000));
     var list = h('div', { id: 'done' });
     app.appendChild(h('div', { class: 'shell' },
-      h('div', { class: 'top' }, h('div', { class: 'left' }, h('span', { class: 'badge', text: S.cls ? S.cls.name : '' }), date, clock), h('div', null, pill, dot)),
+      h('div', { class: 'top' }, h('div', { class: 'left' }, h('span', { class: 'badge', text: S.cls ? S.cls.name : '' }), date, clock), h('div', { class: 'right' }, pill, dot, fsButton())),
       h('div', { class: 'hero' },
         h('button', { class: 'hbtn in', onclick: openCheckin }, h('span', { class: 'ic', text: '📸' }), h('span', null, h('div', { class: 'tt', text: '출석' }), h('div', { class: 'ds', text: '이름을 누르면 2초 뒤 사진을 찍어요' }))),
         h('button', { class: 'hbtn out', id: 'leave', disabled: 'disabled' }, h('span', { class: 'ic', text: '🚪' }), h('span', null, h('div', { class: 'tt', text: '조퇴 · 외출' }), h('div', { class: 'ds', text: '준비 중이에요' }))),
@@ -208,6 +210,20 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
       h('div', { class: 'card donecard' }, h('h2', { text: '오늘 출석한 친구' }), list)));
     paint();
   }
+  /** 전체 화면: 크롬의 탭 줄 · 주소창을 접어요. 다시 누르거나 화면 맨 위에서 아래로 쓸어내리면 돌아와요 (크롬은 손으로 눌렀을 때만 전체 화면을 허락해요) */
+  function fsOn() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  function fsLabel() { return fsOn() ? '⤡ 주소창 펴기' : '⤢ 주소창 접기'; }
+  function fsButton() {
+    var el = document.documentElement, go = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!go) return null;
+    return h('button', { class: 'fs', id: 'fs', type: 'button', text: fsLabel(), onclick: function () {
+      try {
+        var r = fsOn() ? (document.exitFullscreen || document.webkitExitFullscreen).call(document) : go.call(el);
+        if (r && r.catch) r.catch(function () { toast('이 브라우저에서는 전체 화면을 쓸 수 없어요.'); });
+      } catch (e) { toast('이 브라우저에서는 전체 화면을 쓸 수 없어요.'); }
+    } });
+  }
+  function fsChanged() { var b = $('fs'); if (b) b.textContent = fsLabel(); setTimeout(paint, 150); }
   function paint() {
     var pill = $('pill'), dot = $('dot'), list = $('done'); if (!pill) return;
     pill.textContent = '출석 ' + S.att.length + ' / ' + S.students.length + '명';
@@ -374,6 +390,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
 
   $('mclose').onclick = closeModal;
   window.addEventListener('resize', function () { paint(); });
+  document.addEventListener('fullscreenchange', fsChanged); document.addEventListener('webkitfullscreenchange', fsChanged);
   document.addEventListener('visibilitychange', function () { if (!document.hidden && S.token && S.cls) refresh().then(paint); });
   S.token = lsGet();
   if (S.token) start(); else drawRegister('');
