@@ -396,7 +396,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
   }
   /* ───────── 조퇴 · 지각 · 외출 · 결과 신청 ───────── */
   var LV_AFTER = ['지금', '1교시 후', '2교시 후', '3교시 후', '4교시 후', '점심시간', '5교시 후', '6교시 후'], LV_BACK = ['2교시 전', '3교시 전', '4교시 전', '점심시간', '5교시 전', '6교시 전', '7교시 전'];
-  var LV_PER = ['1교시', '2교시', '3교시', '4교시', '5교시', '6교시', '7교시'], LV_WHY = ['병원진료', '몸이 아파요', '가정 일', '대회 · 행사', '기타'];
+  var LV_PER = ['1교시', '2교시', '3교시', '4교시', '5교시', '6교시', '7교시'], LV_WHY = ['병원진료', '보건실 이용', '가정 일', '대회 · 행사', '기타'];
   function lvOf(no) { return (S.leaves || []).filter(function (x) { return x.no === no; }); }
   function lvWord(x) { return x.status === '대기' ? '기다리는 중' : x.status; }
   function lvCls(x) { return x.status === '대기' ? '' : (x.status === '반려' ? ' no' : ' ok'); }
@@ -436,7 +436,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
             busy = false; if (!S.token) return;
             if (!r.ok) { note = r.error || '보내지 못했어요.'; draw(); return; }
             refresh().then(function () { body.textContent = ''; $('mtitle').textContent = '보냈어요';
-              body.appendChild(h('div', { class: 'result' }, h('div', { text: s.no + '번 ' + s.name }), h('div', { class: 'big', text: F.kind + (F.kind === '지각' ? ' 알림을 보냈어요' : ' 신청을 보냈어요') }), h('div', { class: 'muted', text: '담임 선생님이 확인하면 이 화면의 내 이름에 결과가 보여요' })));
+              body.appendChild(h('div', { class: 'result' }, h('div', { text: s.no + '번 ' + s.name }), h('div', { class: 'big', text: F.kind + (F.kind === '지각' ? ' 알림을 보냈어요' : ' 신청을 보냈어요') }), h('div', { class: 'muted', text: (F.why === '보건실 이용' ? '담임 선생님과 보건 선생님께 갔어요. 한 분이 확인하면' : '담임 선생님이 확인하면') + ' 이 화면의 내 이름에 결과가 보여요' })));
               closeModal.t = setTimeout(closeModal, 4000); });
           });
         } });
