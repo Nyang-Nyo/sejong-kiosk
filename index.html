@@ -234,8 +234,8 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
     var pill = $('pill'), dot = $('dot'), list = $('done'); if (!pill) return;
     pill.textContent = '출석 ' + S.att.length + ' / ' + S.students.length + '명';
     dot.className = 'dot' + (S.link === 'ok' ? ' ok' : S.link === 'bad' ? ' bad' : '');
-    var lw = (S.leaves || []).filter(function (x) { return x.status === '대기'; }).length, ld = $('leaveds');
-    if (ld) ld.textContent = (S.leaves || []).length ? '오늘 신청 ' + S.leaves.length + '건' + (lw ? ' · 기다리는 중 ' + lw + '건' : '') : '외출 · 결과도 여기서 알려요';
+    var lw = (S.leaves || []).filter(function (x) { return x.status === '대기'; }).length, lr = (S.leaves || []).filter(function (x) { return x.status === '재시도 요청'; }).length, ld = $('leaveds');
+    if (ld) ld.textContent = (S.leaves || []).length ? '오늘 신청 ' + S.leaves.length + '건' + (lw ? ' · 기다리는 중 ' + lw + '건' : '') + (lr ? ' · 재시도 요청 ' + lr + '건' : '') : '외출 · 결과도 여기서 알려요';
     list.textContent = '';
     if (!S.att.length) { list.appendChild(h('span', { class: 'muted', text: '아직 없어요. 첫 번째로 출석해 보세요!' })); paintBoard(); return; }
     paintBoard();
@@ -399,7 +399,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
   var LV_PER = ['1교시', '2교시', '3교시', '4교시', '5교시', '6교시', '7교시'], LV_WHY = ['병원진료', '보건실 이용', '가정 일', '대회 · 행사', '기타'];
   function lvOf(no) { return (S.leaves || []).filter(function (x) { return x.no === no; }); }
   function lvWord(x) { return x.status === '대기' ? '기다리는 중' : x.status; }
-  function lvCls(x) { return x.status === '대기' ? '' : (x.status === '반려' ? ' no' : ' ok'); }
+  function lvCls(x) { return x.status === '대기' ? '' : (x.status === '반려' || x.status === '재시도 요청' ? ' no' : ' ok'); }
   function lvWhenText(x) { return x.kind === '지각' ? '' : x.when + (x.back ? ' → ' + x.back : ''); }
   function openLeave() {
     openModal('🚪 조퇴 · 지각 · 외출 · 결과 · 내 이름을 눌러요');
@@ -408,7 +408,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
     S.students.forEach(function (s) {
       var mine = lvOf(s.no), last = mine[mine.length - 1];
       grid.appendChild(h('button', { class: 'tile', onclick: function () { leaveForm(s); } },
-        h('span', { class: 'n', text: s.no + '번' }), h('span', { class: 'nm fit', text: s.name }), h('span', { class: 'st' + (last ? (last.status === '대기' ? ' wait' : last.status === '반려' ? ' no' : '') : ''), text: last ? last.kind + ' ' + lvWord(last) : '' })));
+        h('span', { class: 'n', text: s.no + '번' }), h('span', { class: 'nm fit', text: s.name }), h('span', { class: 'st' + (last ? (last.status === '대기' ? ' wait' : last.status === '반려' || last.status === '재시도 요청' ? ' no' : '') : ''), text: last ? last.kind + ' ' + lvWord(last) : '' })));
     });
     body.appendChild(grid); fitAll();
   }
@@ -424,6 +424,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
         return h('div', { class: 'lvrow' }, h('span', { class: 'w', text: x.kind + (lvWhenText(x) ? ' · ' + lvWhenText(x) : '') + ' · ' + x.time.slice(0, 5) + ' 신청' }), h('span', { class: 'lvs' + lvCls(x), text: lvWord(x) }),
           x.status === '대기' ? h('button', { type: 'button', onclick: function () { if (busy) return; busy = true; call({ a: 'leave_cancel', id: x.id, no: s.no }).then(function (r) { busy = false; note = r.ok ? '' : (r.error || '거두지 못했어요.'); if (!S.token) return; refresh().then(draw); }); } }, '거두기') : null);
       })));
+      if (mine.some(function (x) { return x.status === '재시도 요청'; })) body.appendChild(h('p', { class: 'msg bad', text: '🔁 재시도 요청: 선생님이 20분 안에 확인하지 못했어요. 아래에서 다시 신청하거나 선생님께 직접 말씀드려 주세요.' }));
       body.appendChild(h('div', { class: 'lvq', text: '① 무엇을 알리나요?' })); body.appendChild(opts(['조퇴', '지각', '외출', '결과'], 'kind', function () { F.when = ''; F.back = ''; }));
       if (F.kind && F.kind !== '지각') { body.appendChild(h('div', { class: 'lvq', text: F.kind === '결과' ? '② 어느 시간에 빠지나요?' : '② 언제 나가나요?' })); body.appendChild(opts(F.kind === '결과' ? LV_PER : LV_AFTER, 'when')); }
       if (F.kind === '외출') { body.appendChild(h('div', { class: 'lvq', text: '③ 언제 돌아오나요?' })); body.appendChild(opts(LV_BACK, 'back')); }
