@@ -136,7 +136,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
 .result .big{font-size:3rem;font-weight:900;color:#195d43;margin:10px 0}
 .msg{text-align:center;font-weight:800;margin-top:12px;white-space:pre-wrap}
 .msg.bad{color:#b3261e}
-/* 조퇴 · 외출 신청 */
+/* 조퇴 · 지각 신청 */
 .lvq{font-weight:800;font-size:1.05rem;margin:14px 0 8px}
 .lvq:first-child{margin-top:0}
 .opts{display:flex;flex-wrap:wrap;gap:8px}
@@ -224,7 +224,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
       h('div', { class: 'top' }, h('div', { class: 'left' }, h('span', { class: 'badge', text: S.cls ? S.cls.name : '' }), date, clock), h('div', null, pill, dot)),
       h('div', { class: 'hero' },
         h('button', { class: 'hbtn in', onclick: openCheckin }, h('span', { class: 'ic', text: '📸' }), h('span', null, h('div', { class: 'tt', text: '출석' }), h('div', { class: 'ds', text: '이름을 누르면 2초 뒤 사진을 찍어요' }))),
-        h('button', { class: 'hbtn out', id: 'leave', onclick: openLeave }, h('span', { class: 'ic', text: '🚪' }), h('span', null, h('div', { class: 'tt', text: '조퇴 · 외출' }), h('div', { class: 'ds', id: 'leaveds', text: '지각 · 결과도 여기서 알려요' }))),
+        h('button', { class: 'hbtn out', id: 'leave', onclick: openLeave }, h('span', { class: 'ic', text: '🚪' }), h('span', null, h('div', { class: 'tt', text: '조퇴 · 지각' }), h('div', { class: 'ds', id: 'leaveds', text: '외출 · 결과도 여기서 알려요' }))),
         h('div', { class: 'hbtn call', id: 'call' }, h('span', { class: 'ic', text: '📣' }), h('span', null, h('div', { class: 'tt', text: '호출' }), h('div', { class: 'ds', id: 'callds', text: '지금은 호출이 없어요' })))),
       h('div', { class: 'board', id: 'board' }),
       h('div', { class: 'card donecard' }, h('h2', { text: '오늘 출석한 친구' }), list)));
@@ -235,7 +235,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
     pill.textContent = '출석 ' + S.att.length + ' / ' + S.students.length + '명';
     dot.className = 'dot' + (S.link === 'ok' ? ' ok' : S.link === 'bad' ? ' bad' : '');
     var lw = (S.leaves || []).filter(function (x) { return x.status === '대기'; }).length, ld = $('leaveds');
-    if (ld) ld.textContent = (S.leaves || []).length ? '오늘 신청 ' + S.leaves.length + '건' + (lw ? ' · 기다리는 중 ' + lw + '건' : '') : '지각 · 결과도 여기서 알려요';
+    if (ld) ld.textContent = (S.leaves || []).length ? '오늘 신청 ' + S.leaves.length + '건' + (lw ? ' · 기다리는 중 ' + lw + '건' : '') : '외출 · 결과도 여기서 알려요';
     list.textContent = '';
     if (!S.att.length) { list.appendChild(h('span', { class: 'muted', text: '아직 없어요. 첫 번째로 출석해 보세요!' })); paintBoard(); return; }
     paintBoard();
@@ -394,15 +394,15 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
     body.appendChild(h('div', { class: 'cam' }, h('img', { src: url, alt: '찍은 사진' })));
     body.appendChild(h('div', { class: 'acts' }, again, ok)); body.appendChild(msg);
   }
-  /* ───────── 조퇴 · 외출 · 지각 · 결과 신청 ───────── */
+  /* ───────── 조퇴 · 지각 · 외출 · 결과 신청 ───────── */
   var LV_AFTER = ['지금', '1교시 후', '2교시 후', '3교시 후', '4교시 후', '점심시간', '5교시 후', '6교시 후'], LV_BACK = ['2교시 전', '3교시 전', '4교시 전', '점심시간', '5교시 전', '6교시 전', '7교시 전'];
-  var LV_PER = ['1교시', '2교시', '3교시', '4교시', '5교시', '6교시', '7교시'], LV_WHY = ['병원 · 진료', '몸이 아파요', '가정 일', '대회 · 행사', '기타'];
+  var LV_PER = ['1교시', '2교시', '3교시', '4교시', '5교시', '6교시', '7교시'], LV_WHY = ['병원진료', '몸이 아파요', '가정 일', '대회 · 행사', '기타'];
   function lvOf(no) { return (S.leaves || []).filter(function (x) { return x.no === no; }); }
   function lvWord(x) { return x.status === '대기' ? '기다리는 중' : x.status; }
   function lvCls(x) { return x.status === '대기' ? '' : (x.status === '반려' ? ' no' : ' ok'); }
   function lvWhenText(x) { return x.kind === '지각' ? '' : x.when + (x.back ? ' → ' + x.back : ''); }
   function openLeave() {
-    openModal('🚪 조퇴 · 외출 · 지각 · 결과 · 내 이름을 눌러요');
+    openModal('🚪 조퇴 · 지각 · 외출 · 결과 · 내 이름을 눌러요');
     var body = $('mbody'), grid = h('div', { class: 'grid' });
     if (!S.students.length) { body.appendChild(h('p', { class: 'msg', text: '이 반 학생 명단이 비어 있어요. 담임 선생님께 알려 주세요.' })); return; }
     S.students.forEach(function (s) {
@@ -424,7 +424,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
         return h('div', { class: 'lvrow' }, h('span', { class: 'w', text: x.kind + (lvWhenText(x) ? ' · ' + lvWhenText(x) : '') + ' · ' + x.time.slice(0, 5) + ' 신청' }), h('span', { class: 'lvs' + lvCls(x), text: lvWord(x) }),
           x.status === '대기' ? h('button', { type: 'button', onclick: function () { if (busy) return; busy = true; call({ a: 'leave_cancel', id: x.id, no: s.no }).then(function (r) { busy = false; note = r.ok ? '' : (r.error || '거두지 못했어요.'); if (!S.token) return; refresh().then(draw); }); } }, '거두기') : null);
       })));
-      body.appendChild(h('div', { class: 'lvq', text: '① 무엇을 알리나요?' })); body.appendChild(opts(['조퇴', '외출', '지각', '결과'], 'kind', function () { F.when = ''; F.back = ''; }));
+      body.appendChild(h('div', { class: 'lvq', text: '① 무엇을 알리나요?' })); body.appendChild(opts(['조퇴', '지각', '외출', '결과'], 'kind', function () { F.when = ''; F.back = ''; }));
       if (F.kind && F.kind !== '지각') { body.appendChild(h('div', { class: 'lvq', text: F.kind === '결과' ? '② 어느 시간에 빠지나요?' : '② 언제 나가나요?' })); body.appendChild(opts(F.kind === '결과' ? LV_PER : LV_AFTER, 'when')); }
       if (F.kind === '외출') { body.appendChild(h('div', { class: 'lvq', text: '③ 언제 돌아오나요?' })); body.appendChild(opts(LV_BACK, 'back')); }
       if (F.kind) {
