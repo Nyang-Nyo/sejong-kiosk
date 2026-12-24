@@ -151,6 +151,27 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
 .lvs{border-radius:999px;padding:2px 10px;font-size:.88rem;font-weight:800;white-space:nowrap;background:#fff1d6;color:#7a5200}
 .lvs.ok{background:#e4f5ec;color:#195d43}.lvs.no{background:#fdebe5;color:#b3261e}
 .tile .st.wait{color:#9a6500}.tile .st.no{color:#b3261e}
+/* 학생 호출 */
+.cl{background:#f6f2fc;border:2px solid #cbb9ea;border-radius:20px;padding:26px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px}
+.cw{width:100%;min-width:0}
+.cn{font-size:1.4rem;font-weight:800;color:#5a3a94;white-space:nowrap}
+.cb{font-size:3rem;font-weight:900;line-height:1.25;margin:4px 0 10px}
+.cp{font-size:1.45rem;font-weight:700;text-wrap:balance}.cp span{display:inline-block;max-width:100%}
+.cg{font-size:1.6rem;font-weight:900;color:#b3261e;margin-top:6px}
+.cl .btn{background:#5a3a94;min-width:240px;min-height:64px;font-size:1.3rem}
+.cls.many{display:flex;flex-direction:column;gap:10px}
+.many .cl{flex-direction:row;text-align:left;padding:14px 16px}
+.many .cn{font-size:1rem}.many .cb{font-size:1.6rem;margin:0 0 2px}.many .cp{font-size:1.05rem}.many .cg{font-size:1.05rem;margin-top:2px}
+.many .cl .btn{min-width:0;min-height:56px;font-size:1.1rem;flex:none;white-space:nowrap}
+.ch{text-align:center;margin:14px 0 0;text-wrap:balance}
+.kv{text-align:center;font-size:2.6rem;font-weight:900;color:#5a3a94;margin:0 0 12px;min-height:1.4em}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:420px;margin:0 auto}
+.kb{min-height:68px;border-radius:14px;background:#fcfbf8;border:2px solid #dfd9cc;font-size:1.7rem;font-weight:900;color:#2b3544;white-space:nowrap}
+.kb:active{background:#efe8fa;border-color:#5a3a94}
+.kb.del{font-size:1.15rem;color:#6a7781}.kb.go{background:#5a3a94;border-color:#5a3a94;color:#fff;font-size:1.25rem}
+.kb:disabled{opacity:.45}
+.acts.one{grid-template-columns:minmax(0,1fr)}
+@media (max-width:620px){.acts .btn{padding-left:6px;padding-right:6px;font-size:.95rem}.result .big{font-size:2rem}.cb{font-size:2.2rem}.cp{font-size:1.2rem}.many .cl{flex-direction:column;text-align:center}.many .cl .btn{width:100%}}
 .reg{max-width:520px;margin:8vh auto 0;background:#fff;border:1px solid #e4dfd3;border-radius:20px;padding:26px}
 .reg h1{margin:0 0 6px;font-size:1.5rem}
 .reg input{width:100%;height:60px;border:2px solid #d8d1c3;border-radius:12px;padding:0 14px;font:inherit;font-size:1.5rem;font-weight:800;text-align:center;letter-spacing:.12em;margin:10px 0;-webkit-user-select:text;user-select:text}
@@ -193,6 +214,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
 
   /* ───────── 등록 화면 ───────── */
   function drawRegister(note) {
+    CL.on = false;
     stopCam(); timers.forEach(clearInterval); timers = [];
     var app = $('app'); app.textContent = '';
     var code = h('input', { type: 'text', maxlength: '9', placeholder: 'XXXX-XXXX', autocomplete: 'off', autocapitalize: 'characters', 'aria-label': '등록 코드' });
@@ -225,7 +247,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
       h('div', { class: 'hero' },
         h('button', { class: 'hbtn in', onclick: openCheckin }, h('span', { class: 'ic', text: '📸' }), h('span', null, h('div', { class: 'tt', text: '출석' }), h('div', { class: 'ds', text: '이름을 누르면 2초 뒤 사진을 찍어요' }))),
         h('button', { class: 'hbtn out', id: 'leave', onclick: openLeave }, h('span', { class: 'ic', text: '🚪' }), h('span', null, h('div', { class: 'tt', text: '조퇴 · 지각' }), h('div', { class: 'ds', id: 'leaveds', text: '외출 · 결과도 여기서 알려요' }))),
-        h('div', { class: 'hbtn call', id: 'call' }, h('span', { class: 'ic', text: '📣' }), h('span', null, h('div', { class: 'tt', text: '호출' }), h('div', { class: 'ds', id: 'callds', text: '지금은 호출이 없어요' })))),
+        h('button', { class: 'hbtn call', id: 'call', onclick: function () { if (S.calls.length) openCalls(); else toast('지금은 호출이 없어요'); } }, h('span', { class: 'ic', text: '📣' }), h('span', null, h('div', { class: 'tt', text: '호출' }), h('div', { class: 'ds', id: 'callds', text: '지금은 호출이 없어요' })))),
       h('div', { class: 'board', id: 'board' }),
       h('div', { class: 'card donecard' }, h('h2', { text: '오늘 출석한 친구' }), list)));
     paint();
@@ -236,6 +258,8 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
     dot.className = 'dot' + (S.link === 'ok' ? ' ok' : S.link === 'bad' ? ' bad' : '');
     var lw = (S.leaves || []).filter(function (x) { return x.status === '대기'; }).length, lr = (S.leaves || []).filter(function (x) { return x.status === '재시도 요청'; }).length, ld = $('leaveds');
     if (ld) ld.textContent = (S.leaves || []).length ? '오늘 신청 ' + S.leaves.length + '건' + (lw ? ' · 기다리는 중 ' + lw + '건' : '') + (lr ? ' · 재시도 요청 ' + lr + '건' : '') : '외출 · 결과도 여기서 알려요';
+    var cb = $('call'), cd = $('callds');
+    if (cb) { cb.className = 'hbtn call' + (S.calls.length ? ' on' : ''); cd.textContent = S.calls.length ? S.calls.map(function (c) { return c.no + '번 ' + c.name; }).slice(0, 2).join(', ') + (S.calls.length > 2 ? ' 외 ' + (S.calls.length - 2) + '명' : '') + ' · 눌러서 확인해요' : '지금은 호출이 없어요'; }
     list.textContent = '';
     if (!S.att.length) { list.appendChild(h('span', { class: 'muted', text: '아직 없어요. 첫 번째로 출석해 보세요!' })); paintBoard(); return; }
     paintBoard();
@@ -330,13 +354,112 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
       if (x.auth) return;
       if (!x.ok && !S.cls) { $('app').textContent = ''; $('app').appendChild(h('div', { class: 'reg' }, h('p', { class: 'msg bad', text: x.error || '불러오지 못했어요.' }), h('button', { class: 'btn', style: 'width:100%', text: '다시 해 보기', onclick: start }))); return; }
       drawMain();
-      timers.push(setInterval(function () { if (!document.hidden && !$('modal').classList.contains('open')) refresh().then(paint); }, 60000));
+      timers.push(setInterval(function () { if (!document.hidden && !$('modal').classList.contains('open')) refresh().then(function () { paint(); callTake(S.calls); }); }, 60000));
+      timers.push(setInterval(callPoll, 3000));
+      callTake(S.calls);
+    });
+  }
+
+  /* ───────── 학생 호출 (교무실 › 키오스크 › 학생호출) ─────────
+   *  12초마다 가볍게 물어보고(수업 있는 시간 밖에는 1분마다), 새 호출이 오면 화면 가운데에 띄워요.
+   *  출석 · 조퇴를 하는 중이면 끝난 뒤에 띄워요. [닫기]를 누르면 1분 뒤에 다시 떠요.
+   *  학생은 자기 번호를 누르고 사진을 찍어 확인해요. 사진은 부른 선생님만 봐요. */
+  var CL = { next: 0, busy: false, on: false, hush: 0, sent: {}, sig: '' };
+  function callPoll() {
+    var d = new Date(), hh = d.getHours(), day = d.getDay() % 6 !== 0 && hh >= 7 && hh < 18;
+    if (CL.on && !callLive()) closeModal();   // 띄워 둔 호출이 모두 끝났어요
+    if (CL.busy || document.hidden || !S.token || Date.now() < CL.next) { callShow(); return; }
+    CL.busy = true;
+    call({ a: 'calls' }).then(function (x) {
+      CL.busy = false; CL.next = Date.now() + (day ? 12000 : 60000);
+      if (!x.ok) { if (!x.auth && x.net) { S.link = 'bad'; paint(); } return; }
+      var back = S.link !== 'ok'; S.link = 'ok'; callTake(x.calls || []); if (back) paint();
+    });
+  }
+  function callTake(list) {
+    var sig = JSON.stringify(list.map(function (c) { return c.id; }));
+    S.calls = list;
+    if (sig !== CL.sig) {
+      var old = CL.sig; CL.sig = sig;
+      if (list.some(function (c) { return old.indexOf(c.id) < 0; })) CL.hush = 0;   // 새 호출이면 바로 띄워요
+      if (!$('modal').classList.contains('open')) paint(); else if (CL.on) { if (list.length) openCalls(); else closeModal(); }
+    }
+    callShow();
+  }
+  function callLive() { return S.calls.length > 0; }
+  function callShow() {
+    if (!S.token || !S.calls.length || Date.now() < CL.hush || $('modal').classList.contains('open') || !$('board')) return;
+    openCalls();
+  }
+  /** 화면에 뜬 것을 서버에 알려요 → 교무실에 '태블릿에 떠 있음' */
+  function callSeen() {
+    var ids = S.calls.filter(function (c) { return !c.seen && !CL.sent[c.id]; }).map(function (c) { return c.id; });
+    if (!ids.length) return;
+    ids.forEach(function (i) { CL.sent[i] = 1; });
+    call({ a: 'call_seen', ids: ids }).then(function (x) { if (!x.ok) ids.forEach(function (i) { delete CL.sent[i]; }); });
+  }
+  function openCalls() {
+    openModal('📣 선생님이 불러요'); CL.on = true;
+    var body = $('mbody'), many = S.calls.length > 1;
+    body.appendChild(h('div', { class: 'cls' + (many ? ' many' : '') }, S.calls.map(function (c) {
+      return h('div', { class: 'cl' },
+        h('div', { class: 'cw' }, h('div', { class: 'cn', text: (S.cls ? S.cls.name : '') + ' ' + c.no + '번' }), h('div', { class: 'cb fit', text: c.name + ' 학생' }),
+          h('div', { class: 'cp' }, h('span', { text: c.place }), ' ', h('span', { text: c.by + ' 선생님이' }), ' ', h('span', { text: '호출합니다' })), h('div', { class: 'cg', text: '지금 바로 오세요' })),
+        h('button', { class: 'btn', onclick: function () { callNo(c, ''); } }, '확인하기'));
+    })));
+    body.appendChild(h('p', { class: 'muted ch', text: '부른 학생이 직접 눌러 주세요. 다른 친구는 이름을 불러서 알려 주면 고마워요.' }));
+    fitAll(); callSeen();
+  }
+  /** 자기 번호 누르기 */
+  function callNo(c, note) {
+    openModal('📣 ' + c.name + ' 학생 · 내 번호를 눌러요');
+    var body = $('mbody'), v = '', show = h('div', { class: 'kv', 'aria-live': 'polite' }), msg = h('div', { class: 'msg bad', text: note || '' }), idle;
+    function wake() { clearTimeout(closeModal.t); closeModal.t = setTimeout(function () { closeModal(); }, 40000); }   // 누르다 가 버리면 40초 뒤 돌아가요
+    function draw() { show.textContent = v ? v + '번' : '· ·'; ok.disabled = !v; }
+    function key(t, fn, cls) { return h('button', { type: 'button', class: 'kb' + (cls || ''), onclick: function () { msg.textContent = ''; wake(); fn(); draw(); } }, t); }
+    var ok = h('button', { type: 'button', class: 'kb go', onclick: function () {
+      if (Number(v) !== c.no) { msg.textContent = '번호가 달라요. 부른 학생이 직접 눌러 주세요.'; v = ''; draw(); wake(); return; }
+      clearTimeout(closeModal.t); callShoot(c);
+    } }, '확인');
+    body.appendChild(show);
+    body.appendChild(h('div', { class: 'pad' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(function (n) { return key(n, function () { if (v.length < 2) v = String(Number(v + n)); }); }),
+      key('지움', function () { v = ''; }, ' del'), key('0', function () { if (v && v.length < 2) v += '0'; }), ok));
+    body.appendChild(msg); draw(); wake();
+  }
+  function callShoot(c) {
+    openModal('📸 ' + c.no + '번 ' + c.name);
+    snap(function (url) {
+      var body = $('mbody'); body.textContent = '';
+      var msg = h('div', { class: 'msg' }), again = h('button', { class: 'btn line', text: '🔄 다시 찍기', onclick: function () { callShoot(c); } });
+      var ok = h('button', { class: 'btn', text: '✅ 이 사진으로 확인', onclick: function () { callSend(c, { photo: url }, [ok, again], msg); } });
+      body.appendChild(h('p', { class: 'who', text: c.no + '번 ' + c.name + ' · 사진을 확인해요' }));
+      body.appendChild(h('div', { class: 'cam' }, h('img', { src: url, alt: '찍은 사진' })));
+      body.appendChild(h('div', { class: 'acts' }, again, ok)); body.appendChild(msg);
+      clearTimeout(closeModal.t); closeModal.t = setTimeout(closeModal, 60000);
+    }, function (acts, msg) {   // 카메라가 안 되면 사진 없이 확인
+      var b = h('button', { class: 'btn', text: '사진 없이 확인하기', onclick: function () { callSend(c, { nocam: true }, [b], msg); } }); acts.className = 'acts one'; acts.appendChild(b);
+    });
+  }
+  function callSend(c, more, btns, msg) {
+    clearTimeout(closeModal.t); btns.forEach(function (b) { b.disabled = true; }); msg.className = 'msg'; msg.textContent = '보내는 중…';
+    more.a = 'call_ok'; more.id = c.id; more.no = c.no;
+    call(more).then(function (x) {
+      if (x.auth) return;
+      if (x.ok || x.gone) {
+        S.calls = S.calls.filter(function (y) { return y.id !== c.id; }); CL.sig = JSON.stringify(S.calls.map(function (y) { return y.id; }));
+        if (!$('modal').classList.contains('open')) { paint(); return; }
+        var body = $('mbody'); body.textContent = ''; $('mtitle').textContent = x.ok ? '확인했어요' : '끝난 호출이에요';
+        body.appendChild(h('div', { class: 'result' }, h('div', { text: c.no + '번 ' + c.name }), h('div', { class: 'big', text: x.ok ? '지금 바로 가요!' : '안 가도 돼요' }), h('div', { class: 'muted', text: x.ok ? c.place + ' · ' + c.by + ' 선생님' : x.error })));
+        if (x.dup) body.querySelector('.big').textContent = '이미 확인했어요';
+        closeModal.t = setTimeout(closeModal, 5000); return;
+      }
+      btns.forEach(function (b) { b.disabled = false; }); msg.className = 'msg bad'; msg.textContent = (x.error || '보내지 못했어요.') + '\n다시 눌러 주세요.';
     });
   }
 
   /* ───────── 출석 ───────── */
-  function openModal(title) { $('mtitle').textContent = title; $('mbody').textContent = ''; $('modal').className = 'back open'; }
-  function closeModal() { stopCam(); clearTimeout(closeModal.t); clearInterval(closeModal.c); $('modal').className = 'back'; paint(); }
+  function openModal(title) { CL.on = false; clearTimeout(closeModal.t); clearInterval(closeModal.c); $('mtitle').textContent = title; $('mbody').textContent = ''; $('modal').className = 'back open'; }
+  function closeModal() { if (CL.on) CL.hush = Date.now() + 60000; CL.on = false; stopCam(); clearTimeout(closeModal.t); clearInterval(closeModal.c); $('modal').className = 'back'; paint(); }
   function stopCam() { if (stream) { try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} } stream = null; }
   function openCheckin() {
     openModal('📸 출석 확인 · 내 이름을 눌러요');
@@ -352,10 +475,14 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
   function shoot(s) {
     var d0 = new Date(), pressed = pad(d0.getHours()) + ':' + pad(d0.getMinutes()) + ':' + pad(d0.getSeconds());
     openModal('📸 ' + s.no + '번 ' + s.name);
+    snap(function (url) { review(s, pressed, url); });
+  }
+  /** 카메라 켜고 2초 뒤 한 장 → got(사진) · 안 되면 fail(단추 자리, 글 자리) */
+  function snap(got, fail) {
     var body = $('mbody'), cam = h('div', { class: 'cam', text: '카메라를 켜는 중…' }), msg = h('div', { class: 'msg' }), acts = h('div', { class: 'acts' });
     body.appendChild(h('p', { class: 'who', text: '화면을 보고 가만히 있어요' })); body.appendChild(cam); body.appendChild(acts); body.appendChild(msg);
     var md = navigator.mediaDevices;
-    if (!md || !md.getUserMedia) { cam.textContent = '이 태블릿에서는 카메라를 쓸 수 없어요.'; return; }
+    if (!md || !md.getUserMedia) { cam.textContent = '이 태블릿에서는 카메라를 쓸 수 없어요.'; if (fail) fail(acts, msg); return; }
     md.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false }).then(function (st) {
       if (!$('modal').classList.contains('open')) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
       stream = st;
@@ -371,11 +498,11 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
           c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
           var x = c.getContext('2d'); x.translate(c.width, 0); x.scale(-1, 1); x.drawImage(v, 0, 0, c.width, c.height);
           var url = c.toDataURL('image/jpeg', 0.6);
-          stopCam(); review(s, pressed, url);
+          stopCam(); got(url);
         }, 1000);
       };
     }).catch(function (e) {
-      cam.textContent = '카메라를 켜지 못했어요. 선생님께 알려 주세요. (' + (e && e.name ? e.name : '오류') + ')';
+      cam.textContent = '카메라를 켜지 못했어요. 선생님께 알려 주세요. (' + (e && e.name ? e.name : '오류') + ')'; if (fail) fail(acts, msg);
     });
   }
   function review(s, pressed, url) {
@@ -457,7 +584,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
 
   $('mclose').onclick = closeModal;
   window.addEventListener('resize', function () { paint(); });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && S.token && S.cls) refresh().then(paint); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && S.token && S.cls) { CL.next = 0; if (!$('modal').classList.contains('open')) refresh().then(function () { paint(); callTake(S.calls); }); } });
   S.token = lsGet();
   if (S.token) start(); else drawRegister('');
 })();
