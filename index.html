@@ -150,6 +150,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
 .lvrow button{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #ded8cc;background:#fff;font-weight:800;color:#b3261e;white-space:nowrap}
 .lvs{border-radius:999px;padding:2px 10px;font-size:.88rem;font-weight:800;white-space:nowrap;background:#fff1d6;color:#7a5200}
 .lvs.ok{background:#e4f5ec;color:#195d43}.lvs.no{background:#fdebe5;color:#b3261e}
+.chip.late{background:#fff1e0;color:#8a5200}.result .big.late{color:#b45309}.latenote{margin:0 0 10px;text-align:center}
 .tile .st.wait{color:#9a6500}.tile .st.no{color:#b3261e}
 /* 학생 호출 */
 .cl{background:#f6f2fc;border:2px solid #cbb9ea;border-radius:20px;padding:26px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px}
@@ -235,6 +236,8 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
   }
 
   /* ───────── 첫 화면 ───────── */
+  /** 지각인가요: 선생님이 정한 지각 시작시간(S.lateAt · 08:40 모양)부터 누른 출석. 아직 안 정했으면 가리지 않아요 */
+  function isLate(a) { return !!S.lateAt && !!a && String(a.time) >= S.lateAt + ':00'; }
   function isDone(no) { for (var i = 0; i < S.att.length; i++) if (S.att[i].no === no) return S.att[i]; return null; }
   function drawMain() {
     var app = $('app'); app.textContent = '';
@@ -254,7 +257,8 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
   }
   function paint() {
     var pill = $('pill'), dot = $('dot'), list = $('done'); if (!pill) return;
-    pill.textContent = '출석 ' + S.att.length + ' / ' + S.students.length + '명';
+    var lateN = S.att.filter(isLate).length;
+    pill.textContent = '출석 ' + (S.att.length - lateN) + (lateN ? ' · 지각 ' + lateN : '') + ' / ' + S.students.length + '명';
     dot.className = 'dot' + (S.link === 'ok' ? ' ok' : S.link === 'bad' ? ' bad' : '');
     var lw = (S.leaves || []).filter(function (x) { return x.status === '대기'; }).length, lr = (S.leaves || []).filter(function (x) { return x.status === '재시도 요청'; }).length, ld = $('leaveds');
     if (ld) ld.textContent = (S.leaves || []).length ? '오늘 신청 ' + S.leaves.length + '건' + (lw ? ' · 기다리는 중 ' + lw + '건' : '') + (lr ? ' · 재시도 요청 ' + lr + '건' : '') : '외출 · 결과도 여기서 알려요';
@@ -263,7 +267,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
     list.textContent = '';
     if (!S.att.length) { list.appendChild(h('span', { class: 'muted', text: '아직 없어요. 첫 번째로 출석해 보세요!' })); paintBoard(); return; }
     paintBoard();
-    S.att.forEach(function (a) { var s = S.students.filter(function (x) { return x.no === a.no; })[0]; list.appendChild(h('span', { class: 'chip', text: a.order + ' · ' + a.no + '번 ' + (s ? s.name : '') })); });
+    S.att.forEach(function (a) { var s = S.students.filter(function (x) { return x.no === a.no; })[0]; list.appendChild(h('span', { class: 'chip' + (isLate(a) ? ' late' : ''), text: a.order + ' · ' + a.no + '번 ' + (s ? s.name : '') + (isLate(a) ? ' · 지각' : '') })); });
   }
   /** 정보판: 시간표 · 급식 · 학급 공지 · 학년 공지 · 학사일정 · 소식 · 칭찬합니다 (못 읽은 칸은 '불러오지 못했어요') */
   function card(cls, title, small, data, empty, each) {
@@ -281,8 +285,8 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
   function paintBoard() {
     var el = $('board'); if (!el) return; el.textContent = '';
     var B = S.board; if (!B) { el.appendChild(h('div', { class: 'card wide muted', text: '학교 소식을 불러오지 못했어요. 출석은 할 수 있어요.' })); return; }
-    el.appendChild(card('', '📚 오늘 시간표', B.tt ? B.tt.day + '요일' : '', B.tt ? B.tt.rows : null, '오늘은 수업이 없어요', function (x) {
-      return h('div', { class: 'row' }, h('span', { class: 'pno', text: String(x.p) }), h('b', { class: 'fit', text: x.subj }), x.changed ? h('span', { class: 'tag r', text: '바뀜' }) : null, h('span', { class: 'sub', text: x.teacher }));
+    el.appendChild(card('', '📚 오늘 시간표', B.tt ? B.tt.day + '요일' + (S.bells && S.bells.n ? ' · ' + S.bells.n + '교시까지' : '') : '', B.tt ? B.tt.rows : null, '오늘은 수업이 없어요', function (x) {
+      return h('div', { class: 'row' }, h('span', { class: 'pno', text: String(x.p) }), h('b', { class: 'fit', text: x.subj }), x.changed ? h('span', { class: 'tag r', text: '바뀜' }) : null, h('span', { class: 'sub', text: (S.bells && S.bells.p[x.p] ? S.bells.p[x.p][0] + ' · ' : '') + x.teacher }));
     }));
     var meal = card('', '🍚 오늘 급식', B.meal ? B.meal.cal : '', B.meal ? B.meal.menu : null, '오늘은 급식이 없어요', function (m) { return h('div', { class: 'row' }, h('b', { class: 'fit', text: m })); });
     if (B.meal && B.meal.menu.length > 4) { var two = h('div', { class: 'two' }); [].slice.call(meal.querySelectorAll('.row')).forEach(function (r) { two.appendChild(r); }); meal.appendChild(two); }   // 메뉴가 많으면 두 줄로 나눠 높이를 줄여요
@@ -343,7 +347,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
   function refresh() {
     return call({ a: 'state' }).then(function (x) {
       if (!x.ok) { if (!x.auth) { S.link = 'bad'; paint(); } return x; }
-      S.cls = x.cls; S.students = x.students || []; S.att = x.att || []; S.today = x.today; S.board = x.board || null; S.calls = x.calls || []; S.leaves = x.leaves || []; S.link = 'ok';
+      S.cls = x.cls; S.students = x.students || []; S.att = x.att || []; S.lateAt = x.lateAt || ''; S.bells = x.bells || null; S.today = x.today; S.board = x.board || null; S.calls = x.calls || []; S.leaves = x.leaves || []; S.link = 'ok';
       return x;
     });
   }
@@ -468,8 +472,9 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
     S.students.forEach(function (s) {
       var d = isDone(s.no);
       grid.appendChild(h('button', { class: 'tile' + (d ? ' done' : ''), onclick: function () { if (d) { toast(s.no + '번 ' + s.name + ' · ' + d.time + ' 에 이미 출석했어요 (' + d.order + '번째)'); return; } shoot(s); } },
-        h('span', { class: 'n', text: s.no + '번' }), h('span', { class: 'nm fit', text: s.name }), h('span', { class: 'st', text: d ? '✓ ' + d.time.slice(0, 5) : '' })));
+        h('span', { class: 'n', text: s.no + '번' }), h('span', { class: 'nm fit', text: s.name }), h('span', { class: 'st' + (isLate(d) ? ' wait' : ''), text: d ? (isLate(d) ? '지각 ' : '✓ ') + d.time.slice(0, 5) : '' })));
     });
+    if (S.lateAt) body.appendChild(h('p', { class: 'muted latenote', text: S.lateAt + ' 부터 누르면 지각으로 적혀요.' }));
     body.appendChild(grid); fitAll();
   }
   function shoot(s) {
@@ -578,7 +583,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
   function done(s, x) {
     var body = $('mbody'); body.textContent = ''; $('mtitle').textContent = '출석 완료';
     body.appendChild(h('div', { class: 'result' }, h('div', { text: s.no + '번 ' + s.name }),
-      h('div', { class: 'big', text: x.dup ? '이미 출석했어요' : '오늘 ' + x.order + '번째 출석!' }), h('div', { class: 'muted', text: (x.time || '') + (x.dup ? ' 에 출석한 기록이 있어요' : ' · 좋은 하루 보내요') })));
+      h('div', { class: 'big' + (!x.dup && x.late ? ' late' : ''), text: x.dup ? '이미 출석했어요' : x.late ? '지각이에요' : '오늘 ' + x.order + '번째 출석!' }), h('div', { class: 'muted', text: (x.time || '') + (x.dup ? ' 에 출석한 기록이 있어요' : x.late ? ' · ' + x.lateAt + ' 부터는 지각으로 적혀요' : ' · 좋은 하루 보내요') })));
     closeModal.t = setTimeout(closeModal, 3000);
   }
 
