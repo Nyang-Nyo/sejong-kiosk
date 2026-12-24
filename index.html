@@ -2,130 +2,330 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="robots" content="noindex, nofollow">
-<title>키오스크 카메라 시험</title>
+<meta name="theme-color" content="#f6f3ec">
+<title>세종중 교실 키오스크</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;padding:18px;background:#f6f3ec;color:#1d2430;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;font-size:18px;line-height:1.5}
-h1{margin:0 0 4px;font-size:24px}
-.sub{margin:0 0 14px;color:#5b6b78;font-size:15px}
-.row{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
-button{min-height:60px;padding:0 22px;border:0;border-radius:14px;font-size:20px;font-weight:800;color:#fff;background:#1f6b4e}
-button.gray{background:#4d5868}
-button:disabled{opacity:.45}
-.stage{display:flex;flex-wrap:wrap;gap:12px}
-.box{flex:1 1 300px;max-width:520px;background:#151b24;border-radius:16px;overflow:hidden;border:3px solid #2b7a5b;min-height:220px;display:flex;align-items:center;justify-content:center;color:#d8e0ec;font-size:15px;text-align:center}
-video,img{width:100%;display:block}
-video.front{transform:scaleX(-1)}
-#result{margin-top:14px;padding:14px 16px;border-radius:14px;background:#fff;border:2px solid #e4dfd3;font-weight:700;white-space:pre-wrap}
-#result.ok{border-color:#66b894;background:#eef8f2;color:#195d43}
-#result.bad{border-color:#f0b0a0;background:#fff3ef;color:#a52d1f}
-#info{margin-top:12px;padding:12px 14px;border-radius:12px;background:#fff;border:1px solid #e4dfd3;font-size:14px;color:#465061;white-space:pre-wrap;word-break:break-all}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:#f6f3ec;color:#1d2430;font-family:'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif;line-height:1.45;letter-spacing:-.015em;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button{font:inherit;cursor:pointer;border:0}
+/* 글자 규칙 (온라인 교무실 · 교실 · 온마루와 같아요)
+   ① 한글은 띄어쓰기에서만 줄을 바꿔요 (낱말 중간에서 끊지 않아요) · 띄어쓰기 없는 긴 낱말이 칸보다 넓을 때만 끊어요
+   ② 제목 · 짧은 글은 줄마다 길이를 고르게, 긴 글은 마지막 줄에 한 낱말만 남지 않게
+   ③ 번호 · 날짜 · 이름 · 말머리 같은 짧은 칸은 한 줄로 고정 (줄바꿈 안 해요)
+   ④ 칸에 다 안 들어가는 긴 글은 2줄까지만 보이고 끝을 …로 줄여요 · 글자가 칸 밖으로 나가지 않아요
+   ⑤ 띄어쓰기 없는 긴 낱말은 글씨를 조금 줄여 한 줄에 맞춰요 (10px까지 · fit 함수) */
+body,button,input{word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
+.txt,.reg p{text-wrap:pretty}
+.badge,.date,.clock,.pill,.tag,.sub,.pno,.card h2 small,.tile .n,.tile .st,.chip,.wd .d,.btn,.close{white-space:nowrap}
+.row>b,.row>.txt{min-width:0;flex:1 1 auto}
+.row>b{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.tag{min-width:44px;text-align:center;max-width:9.5em;overflow:hidden;text-overflow:ellipsis}
+.wd .it{display:inline-block;max-width:100%}
+.tag.none{visibility:hidden}
+.tile .nm{white-space:nowrap;overflow:hidden}
+.shell{max-width:1180px;margin:0 auto;padding:16px 18px 24px}
+.top{background:#fff;border:1px solid #e4dfd3;border-radius:18px;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;box-shadow:0 3px 10px rgba(32,37,46,.04)}
+.badge{background:#1f5f46;color:#fff;font-weight:800;padding:7px 14px;border-radius:10px;font-size:1.05rem;margin-right:14px}
+.date,.clock{font-size:1.7rem;font-weight:800;line-height:1.2}
+.clock{color:#2b7a5b;margin-left:12px;font-variant-numeric:tabular-nums}
+.left{display:flex;align-items:center;flex-wrap:wrap}
+.pill{background:#edf6f1;border:1px solid #c9e4d6;color:#1c5b43;padding:8px 14px;border-radius:10px;font-weight:800;font-size:1rem}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#e0a030;margin-left:8px;vertical-align:middle}
+.dot.ok{background:#2b9a66}.dot.bad{background:#d24a3a}
+.hero{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.hbtn{border-radius:18px;padding:22px;text-align:left;min-height:128px;display:flex;flex-direction:column;justify-content:space-between;border:2px solid transparent}
+.hbtn:active{transform:scale(.985)}
+.hbtn.in{background:#1f6b4e;color:#fff;box-shadow:0 8px 20px rgba(31,107,78,.24)}
+.hbtn.out{background:#fff;color:#1f2735;border-color:#e4cbb8}
+.hbtn:disabled{opacity:.55}
+.hbtn .ic{font-size:2rem}
+.hbtn .tt{font-size:1.5rem;font-weight:800;margin:6px 0 2px}
+.hbtn .ds{font-size:.98rem;opacity:.92}
+.card{background:#fff;border:1px solid #e4dfd3;border-radius:16px;padding:14px 16px;margin-top:12px}
+.card h2{margin:0 0 10px;font-size:1.05rem}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+@media (max-width:900px){.grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media (max-width:620px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.hero{grid-template-columns:1fr}.date,.clock{font-size:1.3rem}}
+.tile{border:2px solid #dfd9cc;background:#fcfbf8;border-radius:13px;padding:10px 12px;text-align:left;min-height:74px;display:flex;flex-direction:column;justify-content:space-between}
+.tile:active{background:#e8f4ee;border-color:#2b7a5b}
+.tile.done{background:#eef5f1;border-color:#c2dfd0;opacity:.7}
+.tile .n{font-size:.82rem;font-weight:700;color:#6b7585}
+.tile .nm{font-size:1.15rem;font-weight:800}
+.tile .st{font-size:.78rem;font-weight:700;color:#1f6b4e}
+.board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.board .card{margin-top:0}
+.board .wide{grid-column:1/-1}
+@media (min-width:1100px){.board{grid-template-columns:repeat(4,minmax(0,1fr))}.board .card{grid-column:span 2}.board .c1{grid-column:span 1}.board .wide{grid-column:1/-1}}
+@media (max-width:620px){.board{grid-template-columns:1fr}}
+.card h2 small{font-weight:600;color:#7a8594;font-size:.82rem;margin-left:6px}
+.row{display:flex;gap:8px;align-items:baseline;padding:6px 0;border-bottom:1px dashed #ece7dc;font-size:1rem}
+.row:last-child{border-bottom:0}
+.tag{flex:none;background:#e9f1fb;color:#24507f;border-radius:7px;padding:1px 8px;font-size:.8rem;font-weight:800}
+.tag.g{background:#edf6f1;color:#1c5b43}.tag.p{background:#f3ecfb;color:#5a3a94}.tag.r{background:#fdebe5;color:#b3261e}
+.row b{font-weight:800}.row .sub{color:#6a7781;font-size:.86rem;margin-left:auto;flex:none;padding-left:8px}
+.pno{flex:none;width:26px;height:26px;border-radius:50%;background:#1f6b4e;color:#fff;font-weight:800;font-size:.85rem;display:inline-flex;align-items:center;justify-content:center}
+.menu{font-size:1.02rem;line-height:1.7}
+.week{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.wd{border:1px solid #e6e1d6;border-radius:11px;padding:8px 7px;min-width:0;min-height:74px;background:#fcfbf8;font-size:.9rem}
+.wd.now{border-color:#2b7a5b;background:#eef8f2}
+.wd .d{font-weight:800;font-size:.84rem;color:#566273;margin-bottom:3px}
+.wd.now .d{color:#195d43}
+.hol{color:#c62828;font-weight:800}
+.txt{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.hbtn.call{background:#fff;color:#1f2735;border-color:#d9d2e6}
+.hbtn.call.on{background:#5a3a94;color:#fff;border-color:#5a3a94}
+.chip{display:inline-block;margin:0 6px 6px 0;padding:5px 10px;border-radius:9px;background:#eef5f1;border:1px solid #c9e4d6;font-weight:700;font-size:.92rem}
+.muted{color:#6a7781}
+.back{position:fixed;inset:0;background:rgba(18,24,34,.62);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.back.open{display:flex}
+.panel{background:#fff;border-radius:22px;width:100%;max-width:860px;max-height:94vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.28)}
+.phead{padding:16px 22px;border-bottom:1px solid #ebe6dc;display:flex;align-items:center;justify-content:space-between;background:#fcfbf8}
+.phead h3{margin:0;font-size:1.3rem}
+.close{border:1px solid #ded8cc;background:#fff;border-radius:10px;padding:9px 16px;font-weight:800;color:#465061}
+.pbody{padding:20px 22px;overflow-y:auto}
+.cam{position:relative;width:100%;max-width:520px;margin:0 auto;background:#151b24;border-radius:20px;overflow:hidden;border:3px solid #2b7a5b;min-height:280px;display:flex;align-items:center;justify-content:center;color:#d8e0ec}
+.cam video,.cam img{width:100%;display:block}
+.cam video{transform:scaleX(-1)}
+.count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.22);color:#fff;font-size:6rem;font-weight:900;text-shadow:0 4px 20px rgba(0,0,0,.55)}
+.who{text-align:center;font-size:1.35rem;font-weight:800;margin:0 0 12px}
+.acts{display:grid;grid-template-columns:1fr 1.3fr;gap:10px;max-width:520px;margin:14px auto 0}
+.btn{min-height:58px;border-radius:13px;font-size:1.15rem;font-weight:800;color:#fff;background:#1f6b4e;padding:0 16px}
+.btn.line{background:#fff;color:#2b3544;border:2px solid #cfd6df}
+.btn:disabled{opacity:.5}
+.result{background:#eef8f2;border:2px solid #8fd1b0;border-radius:20px;padding:34px 24px;text-align:center;max-width:520px;margin:0 auto}
+.result .big{font-size:3rem;font-weight:900;color:#195d43;margin:10px 0}
+.msg{text-align:center;font-weight:800;margin-top:12px;white-space:pre-wrap}
+.msg.bad{color:#b3261e}
+.reg{max-width:520px;margin:8vh auto 0;background:#fff;border:1px solid #e4dfd3;border-radius:20px;padding:26px}
+.reg h1{margin:0 0 6px;font-size:1.5rem}
+.reg input{width:100%;height:60px;border:2px solid #d8d1c3;border-radius:12px;padding:0 14px;font:inherit;font-size:1.5rem;font-weight:800;text-align:center;letter-spacing:.12em;margin:10px 0;-webkit-user-select:text;user-select:text}
+.reg input.nm{font-size:1.05rem;letter-spacing:0;font-weight:600;height:50px}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#1c2432;color:#fff;padding:13px 22px;border-radius:12px;font-weight:800;display:none;z-index:20;max-width:90vw;text-align:center}
+.toast.show{display:block}
 </style>
 </head>
 <body>
-<h1>📸 키오스크 카메라 시험</h1>
-<p class="sub">이 태블릿에서 카메라가 켜지는지만 확인해요. 찍은 사진은 저장하거나 보내지 않고 이 화면에만 보여요.</p>
-<div class="row">
-  <button id="bFront">① 앞 카메라 켜기</button>
-  <button id="bBack" class="gray">뒤 카메라 켜기</button>
-  <button id="bShot" disabled>② 2초 뒤 찍기</button>
-  <button id="bStop" class="gray" disabled>끄기</button>
-</div>
-<div class="stage">
-  <div class="box" id="vbox">카메라 화면이 여기에 나와요</div>
-  <div class="box" id="pbox">찍은 사진이 여기에 나와요</div>
-</div>
-<div id="result">아직 시험하지 않았어요. ① 을 눌러 주세요. 권한을 묻는 창이 뜨면 [허용]을 눌러 주세요.</div>
-<div id="info"></div>
+<div id="app"></div>
+<div class="back" id="modal"><div class="panel"><div class="phead"><h3 id="mtitle"></h3><button class="close" id="mclose">닫기</button></div><div class="pbody" id="mbody"></div></div></div>
+<div class="toast" id="toast"></div>
 <script>
 (function () {
+  'use strict';
+  // 이 화면에는 학생 자료가 없어요. 등록된 태블릿만 아래 주소에서 자기 반 자료를 받아요.
+  var API = 'https://script.google.com/macros/s/AKfycbyBjSxQgUxfJWNu7VPjpJb0qO3y_CFPd3gCq2_JJuUG9lppmJzyxAcc8ZcKA_TgdnPj/exec';
+  var KEY = 'sejong_kiosk_token', DAYS = ['일', '월', '화', '수', '목', '금', '토'];
+  var S = { token: '', cls: null, students: [], att: [], today: '', board: null, calls: [], link: 'wait' }, stream = null, timers = [];
   var $ = function (id) { return document.getElementById(id); };
-  var stream = null, video = null, log = [];
-  function say(text, kind) { var r = $('result'); r.textContent = text; r.className = kind || ''; }
-  function note(t) { log.push(t); info(); }
-  function info() {
-    var md = navigator.mediaDevices;
-    $('info').textContent = [
-      '확인 내용 (이 글을 사진으로 찍어 보내 주시면 돼요)',
-      '· 주소: ' + location.host + location.pathname,
-      '· 보안 연결(https): ' + (window.isSecureContext ? '예' : '아니오'),
-      '· 카메라 기능(getUserMedia): ' + (md && md.getUserMedia ? '있음' : '없음'),
-      '· 틀 안에 들어 있나: ' + (window.top === window ? '아니오 (맨 위 화면)' : '예'),
-      '· 화면 크기: ' + window.innerWidth + ' x ' + window.innerHeight + ' (배율 ' + (window.devicePixelRatio || 1) + ')',
-      '· 브라우저: ' + navigator.userAgent
-    ].concat(log).join('\n');
+  function h(tag, attrs) {
+    var e = document.createElement(tag), i, k;
+    for (k in attrs || {}) { if (k.slice(0, 2) === 'on') e[k] = attrs[k]; else if (k === 'text') e.textContent = attrs[k]; else if (attrs[k] !== null && attrs[k] !== false) e.setAttribute(k, attrs[k]); }
+    for (i = 2; i < arguments.length; i++) { var c = arguments[i]; if (c === null || c === undefined || c === false) continue; e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); }
+    return e;
   }
-  var WHY = {
-    NotAllowedError: '카메라 권한이 막혀 있어요. 주소창 왼쪽 아이콘 › 권한 › 카메라를 [허용]으로 바꾸고 새로 고침해 주세요.',
-    NotFoundError: '이 기기에서 그 방향의 카메라를 찾지 못했어요.',
-    NotReadableError: '다른 앱이 카메라를 쓰고 있어요. 카메라 앱을 닫고 다시 눌러 주세요.',
-    OverconstrainedError: '그 방향의 카메라가 없어요. 다른 버튼을 눌러 보세요.',
-    SecurityError: '보안 설정 때문에 카메라를 쓸 수 없어요.'
-  };
-  function stop() {
-    if (stream) { try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} }
-    stream = null; $('bShot').disabled = true; $('bStop').disabled = true;
-    $('vbox').textContent = '카메라 화면이 여기에 나와요'; video = null;
+  function pad(n) { return n < 10 ? '0' + n : String(n); }
+  function toast(t) { var e = $('toast'); e.textContent = t; e.className = 'toast show'; clearTimeout(toast.t); toast.t = setTimeout(function () { e.className = 'toast'; }, 2800); }
+  function lsGet() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
+  function lsSet(v) { try { if (v) localStorage.setItem(KEY, v); else localStorage.removeItem(KEY); } catch (e) {} }
+  /** 서버에 묻기 · 답은 { ok, … } · 연결이 안 되면 { ok:false, net:true } */
+  function call(body) {
+    if (S.token && body.a !== 'register') body.k = S.token;
+    var ctl = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ctl) ctl.abort(); }, 30000);
+    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow', credentials: 'omit', signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { return r.json(); })
+      .catch(function () { return { ok: false, net: true, error: '연결이 안 돼요. 와이파이를 확인해 주세요.' }; })
+      .then(function (x) { clearTimeout(t); x = x || { ok: false, error: '답을 받지 못했어요.' }; if (x.auth) { lsSet(''); S.token = ''; closeModal(); drawRegister(x.error); } return x; });
   }
-  function start(facing) {
-    stop();
-    var md = navigator.mediaDevices;
-    if (!md || !md.getUserMedia) { say('❌ 이 브라우저에는 카메라 기능이 없어요. 크롬으로 열어 주세요.', 'bad'); return; }
-    say('카메라를 켜는 중… 권한 창이 뜨면 [허용]을 눌러 주세요.');
-    var t0 = Date.now();
-    md.getUserMedia({ video: { facingMode: facing, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false }).then(function (s) {
-      stream = s;
-      video = document.createElement('video');
-      video.setAttribute('playsinline', ''); video.muted = true; video.autoplay = true;
-      if (facing === 'user') video.className = 'front';
-      video.srcObject = s;
-      $('vbox').textContent = ''; $('vbox').appendChild(video);
-      var tr = s.getVideoTracks()[0];
-      video.onloadedmetadata = function () {
-        video.play();
-        $('bShot').disabled = false; $('bStop').disabled = false;
-        say('✅ 카메라가 켜졌어요 (' + (facing === 'user' ? '앞' : '뒤') + ' · ' + video.videoWidth + ' x ' + video.videoHeight + ' · ' + (Date.now() - t0) + 'ms). 이제 ② 를 눌러 찍어 보세요.', 'ok');
-        note('· 켜짐: ' + (facing === 'user' ? '앞' : '뒤') + ' ' + video.videoWidth + 'x' + video.videoHeight + ' / ' + (tr ? tr.label : '') + ' / ' + (Date.now() - t0) + 'ms');
-      };
-    }).catch(function (e) {
-      var name = e && e.name ? e.name : 'Error';
-      say('❌ 카메라를 켜지 못했어요.\n' + (WHY[name] || '') + '\n(오류 이름: ' + name + ' · ' + (e && e.message ? e.message : '') + ')', 'bad');
-      note('· 실패: ' + (facing === 'user' ? '앞' : '뒤') + ' ' + name + ' / ' + (e && e.message ? e.message : ''));
+
+  /* ───────── 등록 화면 ───────── */
+  function drawRegister(note) {
+    stopCam(); timers.forEach(clearInterval); timers = [];
+    var app = $('app'); app.textContent = '';
+    var code = h('input', { type: 'text', maxlength: '9', placeholder: 'XXXX-XXXX', autocomplete: 'off', autocapitalize: 'characters', 'aria-label': '등록 코드' });
+    var name = h('input', { type: 'text', class: 'nm', maxlength: '30', placeholder: '기기 이름 (안 적어도 돼요 · 예: 교탁 옆 태블릿)', 'aria-label': '기기 이름' });
+    var msg = h('div', { class: 'msg bad', text: note || '' });
+    var btn = h('button', { class: 'btn', style: 'width:100%', text: '이 태블릿 등록하기', onclick: function () {
+      var v = code.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (v.length !== 8) { msg.textContent = '등록 코드 8글자를 넣어 주세요.'; return; }
+      btn.disabled = true; msg.textContent = '';
+      call({ a: 'register', code: v, name: name.value }).then(function (x) {
+        btn.disabled = false;
+        if (!x.ok) { msg.textContent = x.error || '등록하지 못했어요.'; return; }
+        S.token = x.token; lsSet(x.token); start();
+      });
+    } });
+    app.appendChild(h('div', { class: 'reg' }, h('h1', { text: '🖥 세종중 교실 키오스크' }),
+      h('p', { class: 'muted', text: '아직 등록되지 않은 태블릿이에요. 관리자 선생님이 만든 등록 코드를 넣어 주세요. (학생은 누르지 마세요)' }), code, name, btn, msg));
+  }
+
+  /* ───────── 첫 화면 ───────── */
+  function isDone(no) { for (var i = 0; i < S.att.length; i++) if (S.att[i].no === no) return S.att[i]; return null; }
+  function drawMain() {
+    var app = $('app'); app.textContent = '';
+    var date = h('span', { class: 'date' }), clock = h('span', { class: 'clock' }), dot = h('span', { class: 'dot', id: 'dot' }), pill = h('span', { class: 'pill', id: 'pill' });
+    function tick() { var d = new Date(); date.textContent = pad(d.getMonth() + 1) + '월 ' + pad(d.getDate()) + '일 (' + DAYS[d.getDay()] + ')'; clock.textContent = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); }
+    tick(); timers.push(setInterval(tick, 1000));
+    var list = h('div', { id: 'done' });
+    app.appendChild(h('div', { class: 'shell' },
+      h('div', { class: 'top' }, h('div', { class: 'left' }, h('span', { class: 'badge', text: S.cls ? S.cls.name : '' }), date, clock), h('div', null, pill, dot)),
+      h('div', { class: 'hero' },
+        h('button', { class: 'hbtn in', onclick: openCheckin }, h('span', { class: 'ic', text: '📸' }), h('span', null, h('div', { class: 'tt', text: '출석' }), h('div', { class: 'ds', text: '이름을 누르면 2초 뒤 사진을 찍어요' }))),
+        h('button', { class: 'hbtn out', id: 'leave', disabled: 'disabled' }, h('span', { class: 'ic', text: '🚪' }), h('span', null, h('div', { class: 'tt', text: '조퇴 · 외출' }), h('div', { class: 'ds', text: '준비 중이에요' }))),
+        h('div', { class: 'hbtn call', id: 'call' }, h('span', { class: 'ic', text: '📣' }), h('span', null, h('div', { class: 'tt', text: '호출' }), h('div', { class: 'ds', id: 'callds', text: '지금은 호출이 없어요' })))),
+      h('div', { class: 'board', id: 'board' }),
+      h('div', { class: 'card' }, h('h2', { text: '오늘 출석한 친구' }), list)));
+    paint();
+  }
+  function paint() {
+    var pill = $('pill'), dot = $('dot'), list = $('done'); if (!pill) return;
+    pill.textContent = '출석 ' + S.att.length + ' / ' + S.students.length + '명';
+    dot.className = 'dot' + (S.link === 'ok' ? ' ok' : S.link === 'bad' ? ' bad' : '');
+    list.textContent = '';
+    if (!S.att.length) { list.appendChild(h('span', { class: 'muted', text: '아직 없어요. 첫 번째로 출석해 보세요!' })); paintBoard(); return; }
+    paintBoard();
+    S.att.forEach(function (a) { var s = S.students.filter(function (x) { return x.no === a.no; })[0]; list.appendChild(h('span', { class: 'chip', text: a.order + ' · ' + a.no + '번 ' + (s ? s.name : '') })); });
+  }
+  /** 정보판: 시간표 · 급식 · 학급 공지 · 학년 공지 · 학사일정 · 소식 · 칭찬합니다 (못 읽은 칸은 '불러오지 못했어요') */
+  function card(cls, title, small, data, empty, each) {
+    var c = h('div', { class: 'card ' + cls }, h('h2', null, title, small ? h('small', { text: small }) : null));
+    if (data === null || data === undefined) c.appendChild(h('div', { class: 'muted', text: '불러오지 못했어요' }));
+    else if (!data.length) c.appendChild(h('div', { class: 'muted', text: empty }));
+    else data.forEach(function (x) { c.appendChild(each(x)); });
+    return c;
+  }
+  function paintBoard() {
+    var el = $('board'); if (!el) return; el.textContent = '';
+    var B = S.board; if (!B) { el.appendChild(h('div', { class: 'card wide muted', text: '학교 소식을 불러오지 못했어요. 출석은 할 수 있어요.' })); return; }
+    el.appendChild(card('', '📚 오늘 시간표', B.tt ? B.tt.day + '요일' : '', B.tt ? B.tt.rows : null, '오늘은 수업이 없어요', function (x) {
+      return h('div', { class: 'row' }, h('span', { class: 'pno', text: String(x.p) }), h('b', { class: 'fit', text: x.subj }), x.changed ? h('span', { class: 'tag r', text: '바뀜' }) : null, h('span', { class: 'sub', text: x.teacher }));
+    }));
+    var meal = card('', '🍚 오늘 급식', B.meal ? B.meal.cal : '', B.meal ? B.meal.menu : null, '오늘은 급식이 없어요', function (m) { return h('div', { class: 'row' }, h('b', { class: 'fit', text: m })); });
+    el.appendChild(meal);
+    el.appendChild(card('', '📌 학급 공지', S.cls ? S.cls.name : '', B.cnotice, '학급 공지가 없어요', function (x) {
+      return h('div', { class: 'row' }, h('span', { class: 'tag g' + (x.tag ? '' : ' none'), text: x.tag }), h('b', { class: 'fit', text: x.title }));
+    }));
+    el.appendChild(card('', '📢 학년 공지', S.cls ? S.cls.name.split(' ')[0] : '', B.gnotice, '학년 공지가 없어요', function (x) {
+      return h('div', { class: 'row' }, h('span', { class: 'tag' + (x.tag ? '' : ' none'), text: x.tag }), h('b', { class: 'fit', text: x.title }), h('span', { class: 'sub', text: x.date }));
+    }));
+    var wk = h('div', { class: 'card wide' }, h('h2', null, '🗓 학사일정', h('small', { text: '이번 주 · 초록 칸이 오늘 · 빨간 글씨는 공휴일' })));
+    if (!B.week) wk.appendChild(h('div', { class: 'muted', text: '불러오지 못했어요' }));
+    else { var g = h('div', { class: 'week' }); B.week.forEach(function (d) { g.appendChild(h('div', { class: 'wd' + (d.today ? ' now' : '') }, h('div', { class: 'd fit', text: d.day }), h('div', null, d.items.reduce(function (f, x, n) { f.appendChild(h('span', { class: 'it fit' + (x.kind === '공휴일' ? ' hol' : ''), text: x.text + (n < d.items.length - 1 ? ',' : '') })); f.appendChild(document.createTextNode(' ')); return f; }, document.createDocumentFragment())))); }); wk.appendChild(g); }
+    el.appendChild(wk);
+    el.appendChild(card('', '📰 온마루 소식', '', B.news, '새 소식이 없어요', function (x) {
+      return h('div', { class: 'row' }, h('span', { class: 'tag p', text: x.icon + ' ' + x.name }), h('span', { class: 'txt', text: x.text }), h('span', { class: 'sub', text: x.at.slice(5).replace('-', '/') }));
+    }));
+    setTimeout(fitAll, 0);
+    el.appendChild(card('', '💜 칭찬합니다', '', B.praise, '아직 칭찬 글이 없어요', function (x) {
+      return h('div', { class: 'row' }, h('span', { class: 'tag p', text: x.to }), h('span', { class: 'txt', text: x.text }), h('span', { class: 'sub', text: x.by }));
+    }));
+  }
+  /** 띄어쓰기 없는 긴 낱말이 칸보다 넓으면 글씨를 1px씩 줄여 맞춰요 (10px까지) */
+  var ruler = null;
+  function fitAll() {
+    if (!ruler) { ruler = document.createElement('span'); ruler.style.cssText = 'position:absolute;left:-9999px;top:0;white-space:nowrap;visibility:hidden'; document.body.appendChild(ruler); }
+    [].forEach.call(document.querySelectorAll('.fit'), function (e) {
+      e.style.fontSize = '';
+      var box = e.classList.contains('it') ? e.parentNode : e, cs = getComputedStyle(e), room = box.clientWidth - 1, size = parseFloat(cs.fontSize);
+      if (room <= 0) return;
+      var word = e.textContent.split(/\s+/).sort(function (a, b) { return b.length - a.length; })[0] || '';   // 가장 긴 낱말이 한 줄에 들어가야 해요
+      ruler.style.fontFamily = cs.fontFamily; ruler.style.fontWeight = cs.fontWeight; ruler.style.letterSpacing = cs.letterSpacing; ruler.textContent = word;
+      while (size > 10) { ruler.style.fontSize = size + 'px'; if (ruler.offsetWidth <= room) break; size -= 0.5; }
+      if (size < parseFloat(cs.fontSize)) e.style.fontSize = size + 'px';
     });
   }
-  function shot() {
-    if (!video) return;
-    var n = 2; $('bShot').disabled = true;
-    say('찍기까지 ' + n + '초…');
-    var timer = setInterval(function () {
-      n--;
-      if (n > 0) { say('찍기까지 ' + n + '초…'); return; }
-      clearInterval(timer);
-      try {
-        var c = document.createElement('canvas'); c.width = video.videoWidth; c.height = video.videoHeight;
-        var x = c.getContext('2d');
-        if (video.className === 'front') { x.translate(c.width, 0); x.scale(-1, 1); }
-        x.drawImage(video, 0, 0, c.width, c.height);
-        var url = c.toDataURL('image/jpeg', 0.7);
-        var img = document.createElement('img'); img.src = url; img.alt = '찍은 사진';
-        $('pbox').textContent = ''; $('pbox').appendChild(img);
-        var kb = Math.round(url.length * 3 / 4 / 1024);
-        say('✅ 사진이 찍혔어요 (' + c.width + ' x ' + c.height + ' · 약 ' + kb + 'KB). 이 태블릿에서 출석 사진을 쓸 수 있어요.\n이 사진은 어디에도 저장되지 않았어요.', 'ok');
-        note('· 찍힘: ' + c.width + 'x' + c.height + ' 약 ' + kb + 'KB');
-      } catch (e) {
-        say('❌ 화면은 나오는데 사진으로 만들지 못했어요.\n(' + (e && e.message ? e.message : e) + ')', 'bad');
-        note('· 찍기 실패: ' + (e && e.message ? e.message : e));
-      }
-      $('bShot').disabled = false;
-    }, 1000);
+  function refresh() {
+    return call({ a: 'state' }).then(function (x) {
+      if (!x.ok) { if (!x.auth) { S.link = 'bad'; paint(); } return x; }
+      S.cls = x.cls; S.students = x.students || []; S.att = x.att || []; S.today = x.today; S.board = x.board || null; S.calls = x.calls || []; S.link = 'ok';
+      return x;
+    });
   }
-  $('bFront').onclick = function () { start('user'); };
-  $('bBack').onclick = function () { start('environment'); };
-  $('bShot').onclick = shot;
-  $('bStop').onclick = function () { stop(); say('카메라를 껐어요.'); };
-  info();
+  function start() {
+    timers.forEach(clearInterval); timers = [];
+    $('app').textContent = ''; $('app').appendChild(h('div', { class: 'reg', text: '불러오는 중…' }));
+    refresh().then(function (x) {
+      if (x.auth) return;
+      if (!x.ok && !S.cls) { $('app').textContent = ''; $('app').appendChild(h('div', { class: 'reg' }, h('p', { class: 'msg bad', text: x.error || '불러오지 못했어요.' }), h('button', { class: 'btn', style: 'width:100%', text: '다시 해 보기', onclick: start }))); return; }
+      drawMain();
+      timers.push(setInterval(function () { if (!document.hidden && !$('modal').classList.contains('open')) refresh().then(paint); }, 60000));
+    });
+  }
+
+  /* ───────── 출석 ───────── */
+  function openModal(title) { $('mtitle').textContent = title; $('mbody').textContent = ''; $('modal').className = 'back open'; }
+  function closeModal() { stopCam(); clearTimeout(closeModal.t); clearInterval(closeModal.c); $('modal').className = 'back'; paint(); }
+  function stopCam() { if (stream) { try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} } stream = null; }
+  function openCheckin() {
+    openModal('📸 출석 확인 · 내 이름을 눌러요');
+    var body = $('mbody'), grid = h('div', { class: 'grid' });
+    if (!S.students.length) { body.appendChild(h('p', { class: 'msg', text: '이 반 학생 명단이 비어 있어요. 담임 선생님께 알려 주세요.' })); return; }
+    S.students.forEach(function (s) {
+      var d = isDone(s.no);
+      grid.appendChild(h('button', { class: 'tile' + (d ? ' done' : ''), onclick: function () { if (d) { toast(s.no + '번 ' + s.name + ' · ' + d.time + ' 에 이미 출석했어요 (' + d.order + '번째)'); return; } shoot(s); } },
+        h('span', { class: 'n', text: s.no + '번' }), h('span', { class: 'nm fit', text: s.name }), h('span', { class: 'st', text: d ? '✓ ' + d.time.slice(0, 5) : '' })));
+    });
+    body.appendChild(grid); fitAll();
+  }
+  function shoot(s) {
+    var d0 = new Date(), pressed = pad(d0.getHours()) + ':' + pad(d0.getMinutes()) + ':' + pad(d0.getSeconds());
+    openModal('📸 ' + s.no + '번 ' + s.name);
+    var body = $('mbody'), cam = h('div', { class: 'cam', text: '카메라를 켜는 중…' }), msg = h('div', { class: 'msg' }), acts = h('div', { class: 'acts' });
+    body.appendChild(h('p', { class: 'who', text: '화면을 보고 가만히 있어요' })); body.appendChild(cam); body.appendChild(acts); body.appendChild(msg);
+    var md = navigator.mediaDevices;
+    if (!md || !md.getUserMedia) { cam.textContent = '이 태블릿에서는 카메라를 쓸 수 없어요.'; return; }
+    md.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false }).then(function (st) {
+      if (!$('modal').classList.contains('open')) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
+      stream = st;
+      var v = h('video', { playsinline: '', autoplay: '' }); v.muted = true; v.srcObject = st;
+      var cnt = h('div', { class: 'count', text: '2' });
+      cam.textContent = ''; cam.appendChild(v); cam.appendChild(cnt);
+      v.onloadedmetadata = function () {
+        v.play(); var n = 2;
+        closeModal.c = setInterval(function () {
+          n--; if (n > 0) { cnt.textContent = String(n); return; }
+          clearInterval(closeModal.c);
+          var c = document.createElement('canvas'), k = Math.min(1, 480 / Math.max(v.videoWidth, v.videoHeight));
+          c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+          var x = c.getContext('2d'); x.translate(c.width, 0); x.scale(-1, 1); x.drawImage(v, 0, 0, c.width, c.height);
+          var url = c.toDataURL('image/jpeg', 0.6);
+          stopCam(); review(s, pressed, url);
+        }, 1000);
+      };
+    }).catch(function (e) {
+      cam.textContent = '카메라를 켜지 못했어요. 선생님께 알려 주세요. (' + (e && e.name ? e.name : '오류') + ')';
+    });
+  }
+  function review(s, pressed, url) {
+    var body = $('mbody'); body.textContent = '';
+    var msg = h('div', { class: 'msg' });
+    var again = h('button', { class: 'btn line', text: '🔄 다시 찍기', onclick: function () { shoot(s); } });
+    var ok = h('button', { class: 'btn', text: '✅ 이 사진으로 출석', onclick: function () {
+      ok.disabled = again.disabled = true; msg.className = 'msg'; msg.textContent = '보내는 중…';
+      call({ a: 'checkin', no: s.no, pressed: pressed, photo: url }).then(function (x) {
+        if (x.auth) return;
+        if (x.ok || x.dup) { refresh().then(function () { done(s, x); }); return; }
+        ok.disabled = again.disabled = false; msg.className = 'msg bad'; msg.textContent = (x.error || '보내지 못했어요.') + '\n다시 눌러 주세요.';
+      });
+    } });
+    body.appendChild(h('p', { class: 'who', text: s.no + '번 ' + s.name + ' · 사진을 확인해요' }));
+    body.appendChild(h('div', { class: 'cam' }, h('img', { src: url, alt: '찍은 사진' })));
+    body.appendChild(h('div', { class: 'acts' }, again, ok)); body.appendChild(msg);
+  }
+  function done(s, x) {
+    var body = $('mbody'); body.textContent = ''; $('mtitle').textContent = '출석 완료';
+    body.appendChild(h('div', { class: 'result' }, h('div', { text: s.no + '번 ' + s.name }),
+      h('div', { class: 'big', text: x.dup ? '이미 출석했어요' : '오늘 ' + x.order + '번째 출석!' }), h('div', { class: 'muted', text: (x.time || '') + (x.dup ? ' 에 출석한 기록이 있어요' : ' · 좋은 하루 보내요') })));
+    closeModal.t = setTimeout(closeModal, 3000);
+  }
+
+  $('mclose').onclick = closeModal;
+  window.addEventListener('resize', fitAll);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && S.token && S.cls) refresh().then(paint); });
+  S.token = lsGet();
+  if (S.token) start(); else drawRegister('');
 })();
 </script>
 </body>
