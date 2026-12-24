@@ -109,7 +109,11 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
   .board .half{grid-column:span 2}
   .two{grid-template-columns:minmax(0,1fr)}
 }
-.one .txt,.one .row>b{-webkit-line-clamp:1}
+/* 소식 · 칭찬: 윗줄에 말머리 · 날짜(쓴 사람), 아랫줄에 글 (3줄까지) */
+.trim .row{flex-wrap:wrap;row-gap:2px}
+.trim .row .txt{order:3;flex:1 1 100%;-webkit-line-clamp:3}
+.trim.one .row .txt{-webkit-line-clamp:1}
+.row.ghost{visibility:hidden}
 .chip{display:inline-block;margin:0 6px 6px 0;padding:5px 10px;border-radius:9px;background:#eef5f1;border:1px solid #c9e4d6;font-weight:700;font-size:.92rem}
 .muted{color:#6a7781}
 .back{position:fixed;inset:0;background:rgba(18,24,34,.62);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
@@ -228,6 +232,11 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
     else data.forEach(function (x) { c.appendChild(each(x)); });
     return c;
   }
+  /** 공지 칸은 늘 n줄 자리를 잡아 둬요 (학급 공지 · 학년 공지 높이를 학년 공지 4칸에 맞춰요) */
+  function slots(c, n) {
+    for (var k = c.querySelectorAll('.row').length + c.querySelectorAll('.muted').length; k < n; k++) c.appendChild(h('div', { class: 'row ghost' }, h('span', { class: 'tag none' }), h('b', { text: '\u00a0' })));
+    return c;
+  }
   function paintBoard() {
     var el = $('board'); if (!el) return; el.textContent = '';
     var B = S.board; if (!B) { el.appendChild(h('div', { class: 'card wide muted', text: '학교 소식을 불러오지 못했어요. 출석은 할 수 있어요.' })); return; }
@@ -237,12 +246,12 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
     var meal = card('', '🍚 오늘 급식', B.meal ? B.meal.cal : '', B.meal ? B.meal.menu : null, '오늘은 급식이 없어요', function (m) { return h('div', { class: 'row' }, h('b', { class: 'fit', text: m })); });
     if (B.meal && B.meal.menu.length > 4) { var two = h('div', { class: 'two' }); [].slice.call(meal.querySelectorAll('.row')).forEach(function (r) { two.appendChild(r); }); meal.appendChild(two); }   // 메뉴가 많으면 두 줄로 나눠 높이를 줄여요
     el.appendChild(meal);
-    el.appendChild(card('', '📌 학급 공지', S.cls ? S.cls.name : '', B.cnotice, '학급 공지가 없어요', function (x) {
+    el.appendChild(slots(card('', '📌 학급 공지', S.cls ? S.cls.name : '', B.cnotice, '학급 공지가 없어요', function (x) {
       return h('div', { class: 'row' }, h('span', { class: 'tag g' + (x.tag ? '' : ' none'), text: x.tag }), h('b', { class: 'fit', text: x.title }));
-    }));
-    el.appendChild(card('', '📢 학년 공지', S.cls ? S.cls.name.split(' ')[0] : '', B.gnotice, '학년 공지가 없어요', function (x) {
+    }), 4));
+    el.appendChild(slots(card('', '📢 학년 공지', S.cls ? S.cls.name.split(' ')[0] : '', B.gnotice, '학년 공지가 없어요', function (x) {
       return h('div', { class: 'row' }, h('span', { class: 'tag' + (x.tag ? '' : ' none'), text: x.tag }), h('b', { class: 'fit', text: x.title }), h('span', { class: 'sub', text: x.date }));
-    }));
+    }), 4));
     var W = B.weeks && B.weeks.length ? B.weeks : (B.week ? [B.week] : null);
     if (W && S.wk >= W.length) S.wk = 0;
     var wkEnd = new Date().getDay() % 6 === 0 ? 1 : 0;   // 토 · 일에는 첫 주가 '다음 주'예요
