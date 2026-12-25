@@ -191,6 +191,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
 .dots{display:flex;justify-content:center;gap:14px;margin:6px 0 10px}.dots i{width:22px;height:22px;border-radius:50%;border:2px solid #9aa9cc;background:#fff}.dots i.on{background:#27407a;border-color:#27407a}
 .pc{border:2px solid #dfd9cc;border-radius:16px;padding:14px 16px;margin-bottom:12px;background:#fcfbf8}.pc .pn{display:flex;align-items:center;gap:10px;font-size:1.3rem;font-weight:900}.pc .pn span:last-child{min-width:0;flex:1 1 0}.pc .pk{flex:none;border-radius:999px;padding:2px 12px;background:#27407a;color:#fff;font-size:1rem;white-space:nowrap}.pc p{margin:6px 0 0;font-weight:700;overflow-wrap:anywhere;text-wrap:pretty}.pc p.muted{font-weight:500}
 .pc .acts,.pinact{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:none;margin:12px 0 0}.btn.red{background:#b3261e}
+.etcbox{margin:0 0 14px;padding:12px 14px;border:2px solid #e0a52e;border-radius:14px;background:#fffaee}.etcbox p{margin:0;overflow-wrap:anywhere;text-wrap:pretty}.etcbox b{display:block;font-size:1.15rem;font-weight:900}.etcbox .lvin{background:#fff}.etcbox .lvin+p{margin-top:6px}
 .pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pick .opt{white-space:normal;text-wrap:balance;line-height:1.35;min-height:60px;padding:6px 12px}
 @media (max-width:620px){.tbar{flex-direction:column;align-items:stretch;text-align:center}.pick{grid-template-columns:minmax(0,1fr)}}
 .lvmsg{padding:0 0 8px;font-weight:700;color:#465061;text-wrap:pretty}
@@ -714,18 +715,21 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
     body.appendChild(h('div', { class: 'acts one' }, h('button', { class: 'btn line', type: 'button', onclick: pinEnd }, '끝내기'))); fitAll();
   }
   function pinPick(P, x, act) {
+    var etc = act === 'ok' && x.kind !== '보건실 이용' && /^기타\s*(:|$)/.test(String(x.reason || ''));   // 학생이 '기타'를 골랐으면 선생님이 사유를 꼭 적어요 (문자 · 조퇴증에 들어가요 · 서버 Leave.gs lvEtc_)
     var no = act === 'no', word = no ? '반려' : '승인', pick = '', busy = false, body, list = (P.whys[x.kind] || {})[act] || [];
     openModal('🔑 ' + x.no + '번 ' + x.name + ' · ' + x.kind + ' ' + word); pinIdle(); body = $('mbody');
     var msg = h('div', { class: 'msg bad', role: 'alert' });
     var inp = h('input', { class: 'lvin', type: 'text', maxlength: '60', placeholder: '여기에 직접 적어도 돼요 (60자까지)', 'aria-label': '직접 적기' });
     var chips = h('div', { class: 'pick' }, list.map(function (t) { return h('button', { type: 'button', class: 'opt', onclick: function () { if (busy) return; pick = t; inp.value = ''; look(); } }, t); }));
     var back = h('button', { class: 'btn line', type: 'button', onclick: function () { if (!busy) pinList(P); } }, '← 목록으로'), go = h('button', { class: 'btn' + (no ? ' red' : ''), type: 'button', onclick: send }, word + '하기');
+    var ein = etc ? h('input', { class: 'lvin', type: 'text', maxlength: '40', placeholder: '예) 가족 행사 참석', 'aria-label': '기타 사유 (꼭 적어 주세요)' }) : null;
     function text() { return inp.value.trim() || pick; }
-    function look() { pinIdle(); msg.textContent = ''; [].forEach.call(chips.children, function (b) { b.classList.toggle('on', !!pick && b.textContent === pick); }); go.disabled = busy || text().length < 2; back.disabled = busy; }
+    function ready() { return text().length >= 2 && (!etc || ein.value.trim().length >= 2); }
+    function look() { pinIdle(); msg.textContent = ''; [].forEach.call(chips.children, function (b) { b.classList.toggle('on', !!pick && b.textContent === pick); }); go.disabled = busy || !ready(); back.disabled = busy; }
     function send() {
-      if (busy || text().length < 2) return;
+      if (busy || !ready()) return;
       busy = true; look(); go.textContent = '보내는 중…';
-      call({ a: 'pin_act', t: P.t, id: x.id, act: act, memo: text() }).then(function (r) {
+      call({ a: 'pin_act', t: P.t, id: x.id, act: act, memo: text(), why: etc ? ein.value.trim() : '' }).then(function (r) {
         busy = false; if (!S.token || !go.isConnected || !$('modal').classList.contains('open')) return;
         if (r.out) { pinPad(r.error); return; }
         if (r.list) P.list = r.list;
@@ -735,6 +739,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
       });
     }
     inp.oninput = function () { if (inp.value.trim()) pick = ''; look(); };
+    if (etc) { ein.oninput = look; body.appendChild(h('div', { class: 'etcbox' }, h('p', null, h('b', { text: "'기타' 사유를 꼭 적어 주세요" }), h('span', { class: 'muted', text: '학생 글: ' + (String(x.reason).replace(/^기타\s*:?\s*/, '') || '안 적음') })), ein, h('p', { class: 'muted', text: '기록과 문자에 들어가요. 두 글자 이상 적어 주세요.' }))); }
     body.appendChild(h('p', { class: 'muted', style: 'margin:0 0 10px', text: '학생에게 보낼 사유를 골라 주세요. 이 화면에 크게 떠서 다른 학생도 볼 수 있어요.' })); body.appendChild(chips); body.appendChild(inp);
     body.appendChild(h('div', { class: 'pinact' }, back, go)); body.appendChild(msg); look();
   }
