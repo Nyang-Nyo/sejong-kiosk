@@ -170,7 +170,11 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
 .many .cl{flex-direction:row;text-align:left;padding:14px 16px}
 .many .cn{font-size:1rem}.many .cb{font-size:1.6rem;margin:0 0 2px}.many .cp{font-size:1.05rem}.many .cg{font-size:1.05rem;margin-top:2px}
 .many .cl .btn{min-width:0;min-height:56px;font-size:1.1rem;flex:none;white-space:nowrap}
-/* 결과 · 보건실 이용의 답 (승인 · 반려) */
+/* 세로 화면 고정: 앱 설정(manifest.json)이 세로로 묶고, 그래도 가로로 누운 태블릿에는 안내를 띄워요 */
+.turn{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;background:#f6f3ec;text-align:center;font-size:1.8rem;font-weight:900}
+.turn small{font-size:1.1rem;font-weight:700;color:#6a7781}.turn i{font-style:normal;font-size:4rem}
+.lying .turn{display:flex}
+/* 신청의 답 (승인 · 반려) */
 .nts{display:flex;flex-direction:column;gap:12px}
 .nt{background:#eef8f2;border:3px solid #8fd1b0;border-radius:20px;padding:24px 22px;text-align:center}
 .nt.no{background:#fff5f1;border-color:#f0b3a4}
@@ -208,6 +212,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
 <div id="app"></div>
 <div class="back" id="modal"><div class="panel"><div class="phead"><h3 id="mtitle"></h3><button class="close" id="mclose">닫기</button></div><div class="pbody" id="mbody"></div></div></div>
 <div class="toast" id="toast"></div>
+<div class="turn" role="alert"><i>🔄</i>태블릿을 세로로 돌려 주세요<small>이 화면은 세로로만 써요</small></div>
 <script>
 (function () {
   'use strict';
@@ -396,7 +401,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
    *  출석 · 조퇴를 하는 중이면 끝난 뒤에 띄워요. [닫기]를 누르면 1분 뒤에 다시 떠요.
    *  학생은 자기 번호를 누르고 사진을 찍어 확인해요. 사진은 부른 선생님만 봐요. */
   var CL = { next: 0, busy: false, on: false, hush: 0, sent: {}, sig: '' };
-  /* ───────── 결과 · 보건실 이용의 답 (승인 · 반려) ─────────
+  /* ───────── 신청의 답 (승인 · 반려) ─────────
    *  학교에서는 휴대폰을 못 쓰니까, 선생님이 승인 · 반려하면 고른 사유와 함께 화면에 크게 띄워요 (호출과 같이 12초마다 확인).
    *  학생이 [확인했어요]를 누를 때까지 1분 띄우고 1분 쉬기를 되풀이해요 (처리한 지 10분까지 · 서버가 정해요). 출석 · 신청을 하는 중이면 끝난 뒤에 띄워요.
    *  확인한 답은 다시 안 떠요. 나중에 자기 이름을 누르면 사유까지 다시 볼 수 있어요. */
@@ -643,7 +648,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
             busy = false; if (!S.token) return;
             if (!r.ok) { note = r.error || '보내지 못했어요.'; draw(); return; }
             refresh().then(function () { if (!$('modal').classList.contains('open')) return; lockClose(false); body.textContent = ''; $('mtitle').textContent = '보냈어요';
-              body.appendChild(h('div', { class: 'result' }, h('div', { text: s.no + '번 ' + s.name }), h('div', { class: 'big', text: F.kind + ' 신청을 보냈어요' }), h('div', { class: 'muted', text: (health ? '담임 선생님과 보건 선생님께 갔어요. 한 분이 확인하면' : '담임 선생님이 확인하면') + (health || F.kind === '결과' ? ' 이 화면에 크게 알려 줘요' : ' 이 화면의 내 이름에 결과가 보여요') })));
+              body.appendChild(h('div', { class: 'result' }, h('div', { text: s.no + '번 ' + s.name }), h('div', { class: 'big', text: F.kind + ' 신청을 보냈어요' }), h('div', { class: 'muted', text: (health ? '담임 선생님과 보건 선생님께 갔어요. 한 분이 확인하면' : '담임 선생님이 확인하면') + ' 이 화면에 크게 알려 줘요' })));
               clearTimeout(closeModal.t); closeModal.t = setTimeout(closeModal, 4000); });
           });
         } });
@@ -695,6 +700,14 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
     closeModal.t = setTimeout(closeModal, 3000);
   }
 
+  /** 세로 고정: 손가락으로 쓰는 기기(태블릿 · 휴대폰)만. 컴퓨터는 그대로 둬요. 앱으로 열었으면 세로로 잠그고, 잠기지 않으면 돌려 달라고 알려요 */
+  function upright() {
+    var o = screen.orientation, hand = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+    document.documentElement.classList.toggle('lying', hand && !!o && /^landscape/.test(o.type));
+    if (hand && o && o.lock) { try { var p = o.lock('portrait'); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
+  }
+  upright(); if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', upright);
+  document.addEventListener('fullscreenchange', upright);
   $('mclose').onclick = closeModal;
   window.addEventListener('resize', function () { paint(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && S.token && S.cls) { CL.next = 0; if (!$('modal').classList.contains('open')) refresh().then(function () { paint(); callTake(S.calls); }); } });
