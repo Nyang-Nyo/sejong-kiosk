@@ -124,6 +124,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
 .panel{background:#fff;border-radius:22px;width:100%;max-width:860px;max-height:94vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.28)}
 .phead{padding:16px 22px;border-bottom:1px solid #ebe6dc;display:flex;align-items:center;justify-content:space-between;background:#fcfbf8}
 .phead h3{margin:0;font-size:1.3rem}
+.close:disabled{opacity:.35}
 .close{border:1px solid #ded8cc;background:#fff;border-radius:10px;padding:9px 16px;font-weight:800;color:#465061}
 .pbody{padding:20px 22px;overflow-y:auto}
 .cam{position:relative;width:100%;max-width:520px;margin:0 auto;background:#151b24;border-radius:20px;overflow:hidden;border:3px solid #2b7a5b;min-height:280px;display:flex;align-items:center;justify-content:center;color:#d8e0ec}
@@ -154,7 +155,8 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
 .lvs{border-radius:999px;padding:2px 10px;font-size:.88rem;font-weight:800;white-space:nowrap;background:#fff1d6;color:#7a5200}
 .lvs.ok{background:#e4f5ec;color:#195d43}.lvs.no{background:#fdebe5;color:#b3261e}
 .chip.late{background:#fff1e0;color:#8a5200}.result .big.late{color:#b45309}.latenote{margin:0 0 10px;text-align:center;text-wrap:balance}
-.result.late{background:#fff8ee;border-color:#f0cf9d;padding:16px 20px}.result.late .big{font-size:2.3rem;margin:4px 0}.whybox{max-width:520px;margin:18px auto 0}.whybox .opt{padding:0 12px}.whybox .lvin{margin-top:0}.whyhint{margin:10px 0 0;font-size:.95rem;text-align:center;text-wrap:balance}
+.result.late{background:#fff8ee;border-color:#f0cf9d;padding:16px 20px}.result.late .big{font-size:2.3rem;margin:4px 0}.whybox{max-width:520px;margin:18px auto 0}.whybox .opt{padding:0 12px}.whybox .lvin{margin-top:0}.backbtn{margin:0 0 12px;padding:9px 14px;border:1px solid #cfd6df;border-radius:10px;background:#fff;font-weight:800;color:#465061}
+.whyhint{margin:10px 0 0;font-size:.95rem;text-align:center;text-wrap:balance}
 .tile .st.wait{color:#9a6500}.tile .st.no{color:#b3261e}
 /* 학생 호출 */
 .cl{background:#f6f2fc;border:2px solid #cbb9ea;border-radius:20px;padding:26px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px}
@@ -474,8 +476,10 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
   }
 
   /* ───────── 출석 ───────── */
-  function openModal(title) { CL.on = false; clearTimeout(closeModal.t); clearInterval(closeModal.c); $('mtitle').textContent = title; $('mbody').textContent = ''; $('modal').className = 'back open'; }
-  function closeModal() { if (CL.on) CL.hush = Date.now() + 60000; CL.on = false; stopCam(); clearTimeout(closeModal.t); clearInterval(closeModal.c); $('modal').className = 'back'; paint(); }
+  /** [닫기] 막기: 단추와 사유를 모두 하기 전에는 닫을 수 없는 화면에서 켜요. 새 화면을 열거나 다 끝나면 저절로 풀려요 */
+  function lockClose(on) { $('mclose').disabled = !!on; }
+  function openModal(title) { lockClose(false); CL.on = false; clearTimeout(closeModal.t); clearInterval(closeModal.c); $('mtitle').textContent = title; $('mbody').textContent = ''; $('modal').className = 'back open'; }
+  function closeModal() { lockClose(false); if (CL.on) CL.hush = Date.now() + 60000; CL.on = false; stopCam(); clearTimeout(closeModal.t); clearInterval(closeModal.c); $('modal').className = 'back'; paint(); }
   function stopCam() { if (stream) { try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} } stream = null; }
   function openCheckin() {
     openModal('📸 출석 확인 · 내 이름을 눌러요');
@@ -561,10 +565,13 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
     openModal((health ? '🩺 ' : '🚪 ') + s.no + '번 ' + s.name);
     var body = $('mbody'), F = { kind: health ? LV_HEALTH : '', when: '', back: '', why: health ? LV_HEALTH : '', text: '' }, busy = false, note = '';
     function opts(list, key, after) { return h('div', { class: 'opts' }, list.map(function (v) { return h('button', { class: 'opt' + (F[key] === v ? ' on' : ''), type: 'button', onclick: function () { F[key] = v; if (after) after(); note = ''; draw(); } }, v); })); }
-    function ready() { return F.kind && F.when && (F.kind !== '외출' || F.back) && F.why && (F.why !== '기타' || F.text.trim().length >= 2); }
+    function ready() { return F.kind && F.when && (F.kind !== '외출' || F.back) && F.why && F.text.trim().length >= 2; }   // 단추와 사유를 모두 해야 보낼 수 있어요
+    function wake() { clearTimeout(closeModal.t); closeModal.t = setTimeout(closeModal, 120000); }   // 2분 동안 아무것도 안 누르면 다음 친구를 위해 닫혀요
     function draw() {
-      body.textContent = '';
+      if (!$('modal').classList.contains('open')) return;
+      body.textContent = ''; lockClose(true); wake();
       var mine = lvOf(s.no, health);
+      body.appendChild(h('button', { type: 'button', class: 'backbtn', onclick: function () { if (!busy) openLeave(!!health); } }, '← 이름 다시 고르기'));
       if (mine.length) body.appendChild(h('div', { class: 'lvmine' }, mine.map(function (x) {
         return h('div', { class: 'lvrow' }, h('span', { class: 'w', text: x.kind + (lvWhenText(x) ? ' · ' + lvWhenText(x) : '') + ' · ' + x.time.slice(0, 5) + ' 신청' }), h('span', { class: 'lvs' + lvCls(x), text: lvWord(x) }),
           x.status === '대기' ? h('button', { type: 'button', onclick: function () { if (busy) return; busy = true; call({ a: 'leave_cancel', id: x.id, no: s.no }).then(function (r) { busy = false; note = r.ok ? '' : (r.error || '거두지 못했어요.'); if (!S.token) return; refresh().then(draw); }); } }, '거두기') : null);
@@ -574,20 +581,21 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
       if (F.kind) { body.appendChild(h('div', { class: 'lvq', text: F.kind === '결과' ? '② 어느 시간에 빠지나요?' : health ? '② 언제 가나요?' : '② 언제 나가나요?' })); body.appendChild(opts(F.kind === '결과' ? LV_PER : LV_AFTER, 'when')); }
       if (F.kind === '외출') { body.appendChild(h('div', { class: 'lvq', text: '③ 언제 돌아오나요?' })); body.appendChild(opts(LV_BACK, 'back')); }
       if (F.kind) {
-        body.appendChild(h('div', { class: 'lvq', text: (F.kind === '외출' ? '④ ' : '③ ') + (health ? '메모' : '사유를 골라요') })); if (!health) body.appendChild(opts(LV_WHY, 'why'));
-        var inp = h('input', { class: 'lvin', type: 'text', maxlength: '30', placeholder: health ? '어디가 불편한지 적어요 (안 적어도 돼요 · 30자까지)' : F.why === '기타' ? '사유를 적어요 (꼭 적어요 · 30자까지)' : '더 알릴 말이 있으면 적어요 (30자까지)', 'aria-label': '사유 자세히', value: F.text });
+        body.appendChild(h('div', { class: 'lvq', text: (F.kind === '외출' ? '④ ' : '③ ') + (health ? '어디가 불편한지 적어요' : '사유를 골라요') }));
+        if (!health) { body.appendChild(opts(LV_WHY, 'why')); body.appendChild(h('div', { class: 'lvq', text: (F.kind === '외출' ? '⑤ ' : '④ ') + '사유를 자세히 적어요' })); }
+        var inp = h('input', { class: 'lvin', type: 'text', maxlength: '30', placeholder: health ? '예) 머리가 아파요 (30자까지)' : '예) 치과 예약이 있어요 (30자까지)', 'aria-label': '사유 자세히', value: F.text });
         var send = h('button', { class: 'btn', style: 'width:100%;margin-top:14px', disabled: ready() && !busy ? null : 'disabled', text: busy ? '보내는 중…' : health ? '담임 · 보건 선생님께 보내기' : '담임 선생님께 보내기', onclick: function () {
           if (busy || !ready()) return; busy = true; note = ''; draw();
           call({ a: 'leave', no: s.no, kind: F.kind, when: F.when, back: F.back, reason: F.why + (F.text.trim() ? ': ' + F.text.trim() : '') }).then(function (r) {
             busy = false; if (!S.token) return;
             if (!r.ok) { note = r.error || '보내지 못했어요.'; draw(); return; }
-            refresh().then(function () { body.textContent = ''; $('mtitle').textContent = '보냈어요';
+            refresh().then(function () { if (!$('modal').classList.contains('open')) return; lockClose(false); body.textContent = ''; $('mtitle').textContent = '보냈어요';
               body.appendChild(h('div', { class: 'result' }, h('div', { text: s.no + '번 ' + s.name }), h('div', { class: 'big', text: F.kind + ' 신청을 보냈어요' }), h('div', { class: 'muted', text: (health ? '담임 선생님과 보건 선생님께 갔어요. 한 분이 확인하면' : '담임 선생님이 확인하면') + ' 이 화면의 내 이름에 결과가 보여요' })));
-              closeModal.t = setTimeout(closeModal, 4000); });
+              clearTimeout(closeModal.t); closeModal.t = setTimeout(closeModal, 4000); });
           });
         } });
-        inp.oninput = function () { F.text = inp.value; var old = body.querySelector('.msg.bad'); if (old) { old.remove(); note = ''; } if (ready() && !busy) send.removeAttribute('disabled'); else send.setAttribute('disabled', 'disabled'); };
-        body.appendChild(inp); body.appendChild(send);
+        inp.oninput = function () { F.text = inp.value; wake(); var old = body.querySelector('.msg.bad'); if (old) { old.remove(); note = ''; } if (ready() && !busy) send.removeAttribute('disabled'); else send.setAttribute('disabled', 'disabled'); };
+        inp.style.marginTop = '0'; body.appendChild(inp); body.appendChild(h('p', { class: 'muted whyhint', text: '위의 것을 모두 해야 보낼 수 있어요. 그 전에는 닫을 수 없어요.' })); body.appendChild(send);
       }
       if (note) body.appendChild(h('p', { class: 'msg bad', text: note }));
     }
@@ -598,7 +606,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
   /* ───────── 지각 사유 ─────────
    *  지각으로 출석하면 화면이 저절로 닫히지 않고 사유를 적어요 → 담임 선생님과 관리자가 온라인 교무실 › 출석확인에서 봐요.
    *  단추(구분)와 사유를 둘 다 넣어야 [확인]을 누를 수 있어요. 단추는 선생님이 가려 보기 쉽게 하는 것이라 사유 칸에 글을 대신 넣어 주지 않아요.
-   *  2분 동안 아무것도 안 누르면 다음 친구를 위해 닫혀요. 그때는 출석 칸에서 내 이름을 다시 누르면 적을 수 있어요. */
+   *  [닫기]도 막아 둬요 (lockClose). 2분 동안 아무것도 안 누르면 다음 친구를 위해 닫혀요. 그때는 출석 칸에서 내 이름을 다시 누르면 적을 수 있어요. */
   var WHY = ['늦잠', '병원진료', '가정 일', '몸이 아파서', '버스가 늦어서'];
   function lateWhy(s, x) {
     openModal('⏰ 지각 · ' + s.no + '번 ' + s.name);
@@ -617,14 +625,14 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
         if (!r.ok && !r.dup) { ok.textContent = '확인'; msg.textContent = (r.error || '보내지 못했어요.') + '\n다시 눌러 주세요.'; look(); return; }
         S.att.forEach(function (a) { if (a.no === s.no) a.w = 1; });
         if (!$('modal').classList.contains('open')) return;
-        body.textContent = ''; $('mtitle').textContent = '사유를 보냈어요';
+        lockClose(false); body.textContent = ''; $('mtitle').textContent = '사유를 보냈어요';
         body.appendChild(h('div', { class: 'result' }, h('div', { text: s.no + '번 ' + s.name }), h('div', { class: 'big', text: r.dup ? '이미 적었어요' : '확인했어요' }), h('div', { class: 'muted', text: '선생님만 볼 수 있어요. 이제 교실에서 준비해요' })));
         clearTimeout(closeModal.t); closeModal.t = setTimeout(closeModal, 3000);
       });
     } });
     body.appendChild(h('div', { class: 'result late' }, h('div', { text: s.no + '번 ' + s.name }), h('div', { class: 'big late', text: '지각입니다' }), h('div', { class: 'muted', text: String(x.time || '').slice(0, 5) + ' 출석 · ' + (x.lateAt || S.lateAt) + ' 부터는 지각이에요' })));
-    body.appendChild(h('div', { class: 'whybox' }, h('div', { class: 'lvq', text: '① 왜 늦었는지 하나 골라요' }), chips, h('div', { class: 'lvq', text: '② 사유를 자세히 적어요' }), inp, h('p', { class: 'muted whyhint', text: '①과 ②를 모두 해야 [확인]을 누를 수 있어요.' }), ok, msg));
-    wake();
+    body.appendChild(h('div', { class: 'whybox' }, h('div', { class: 'lvq', text: '① 왜 늦었는지 하나 골라요' }), chips, h('div', { class: 'lvq', text: '② 사유를 자세히 적어요' }), inp, h('p', { class: 'muted whyhint', text: '①과 ②를 모두 해야 [확인]을 누를 수 있어요. 그 전에는 닫을 수 없어요.' }), ok, msg));
+    wake(); lockClose(true);
   }
   function done(s, x) {
     if (x.ok && x.late) { lateWhy(s, x); return; }
