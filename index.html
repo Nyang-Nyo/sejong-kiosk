@@ -149,7 +149,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
 .lvin{width:100%;min-height:52px;margin-top:8px;border:2px solid #dfd9cc;border-radius:12px;padding:0 14px;font:inherit;font-size:1.05rem}
 .lvmine{border:1px solid #e4cbb8;background:#fffaf4;border-radius:14px;padding:8px 14px;margin-bottom:6px}
 .lvrow{display:flex;align-items:center;gap:10px;padding:7px 0;font-weight:700}
-.lvrow + .lvrow{border-top:1px dashed #ecdccc}
+.lvone + .lvone{border-top:1px dashed #ecdccc}
 .lvrow .w{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lvrow button{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #ded8cc;background:#fff;font-weight:800;color:#b3261e;white-space:nowrap}
 .lvs{border-radius:999px;padding:2px 10px;font-size:.88rem;font-weight:800;white-space:nowrap;background:#fff1d6;color:#7a5200}
@@ -170,6 +170,19 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
 .many .cl{flex-direction:row;text-align:left;padding:14px 16px}
 .many .cn{font-size:1rem}.many .cb{font-size:1.6rem;margin:0 0 2px}.many .cp{font-size:1.05rem}.many .cg{font-size:1.05rem;margin-top:2px}
 .many .cl .btn{min-width:0;min-height:56px;font-size:1.1rem;flex:none;white-space:nowrap}
+/* 결과 · 보건실 이용의 답 (승인 · 반려) */
+.nts{display:flex;flex-direction:column;gap:12px}
+.nt{background:#eef8f2;border:3px solid #8fd1b0;border-radius:20px;padding:24px 22px;text-align:center}
+.nt.no{background:#fff5f1;border-color:#f0b3a4}
+.nw{font-size:1.5rem;font-weight:800;color:#2b3544;white-space:nowrap}
+.nb{font-size:3rem;font-weight:900;line-height:1.25;margin:2px 0 8px}
+.ns{font-size:1.75rem;font-weight:800;text-wrap:balance}.ns span{display:inline-block}
+.ns em{font-style:normal;color:#195d43}.nt.no .ns em{color:#b3261e}
+.nr{margin:16px 0 0;padding:14px 16px;border-radius:14px;background:#fff;border:1px solid #cfe6da;font-size:1.6rem;font-weight:800;line-height:1.45;text-wrap:balance}
+.nt.no .nr{border-color:#f3cfc5}
+.nt .btn{margin-top:16px;min-width:240px;min-height:64px;font-size:1.3rem}
+.nts.many .nt{padding:14px 16px}.many .nw{font-size:1.1rem}.many .nb{font-size:1.8rem;margin:0 0 2px}.many .ns{font-size:1.25rem}.many .nr{font-size:1.2rem;margin-top:8px;padding:8px 12px}.many .nt .btn{margin-top:10px;min-height:54px;font-size:1.1rem}
+.lvmsg{padding:0 0 8px;font-weight:700;color:#465061;text-wrap:pretty}
 .ch{text-align:center;margin:14px 0 0;text-wrap:balance}
 .kv{text-align:center;font-size:2.6rem;font-weight:900;color:#5a3a94;margin:0 0 12px;min-height:1.4em}
 .pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:420px;margin:0 auto}
@@ -178,7 +191,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
 .kb.del{font-size:1.15rem;color:#6a7781}.kb.go{background:#5a3a94;border-color:#5a3a94;color:#fff;font-size:1.25rem}
 .kb:disabled{opacity:.45}
 .acts.one{grid-template-columns:minmax(0,1fr)}
-@media (max-width:620px){.acts .btn{padding-left:6px;padding-right:6px;font-size:.95rem}.result .big{font-size:2rem}.cb{font-size:2.2rem}.cp{font-size:1.2rem}.many .cl{flex-direction:column;text-align:center}.many .cl .btn{width:100%}}
+@media (max-width:620px){.acts .btn{padding-left:6px;padding-right:6px;font-size:.95rem}.result .big{font-size:2rem}.cb,.nb{font-size:2.2rem}.nw{font-size:1.2rem}.ns{font-size:1.35rem}.nr{font-size:1.25rem}.cp{font-size:1.2rem}.many .cl{flex-direction:column;text-align:center}.many .cl .btn{width:100%}}
 .reg{max-width:520px;margin:8vh auto 0;background:#fff;border:1px solid #e4dfd3;border-radius:20px;padding:26px}
 .reg h1{margin:0 0 6px;font-size:1.5rem}
 .reg input{width:100%;height:60px;border:2px solid #d8d1c3;border-radius:12px;padding:0 14px;font:inherit;font-size:1.5rem;font-weight:800;text-align:center;letter-spacing:.12em;margin:10px 0;-webkit-user-select:text;user-select:text}
@@ -361,7 +374,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
   function refresh() {
     return call({ a: 'state' }).then(function (x) {
       if (!x.ok) { if (!x.auth) { S.link = 'bad'; paint(); } return x; }
-      S.cls = x.cls; S.students = x.students || []; S.att = x.att || []; S.lateAt = x.lateAt || ''; S.bells = x.bells || null; S.today = x.today; S.board = x.board || null; S.calls = x.calls || []; S.leaves = x.leaves || []; S.link = 'ok';
+      S.cls = x.cls; S.students = x.students || []; S.att = x.att || []; S.lateAt = x.lateAt || ''; S.bells = x.bells || null; S.today = x.today; S.board = x.board || null; S.calls = x.calls || []; S.leaves = x.leaves || []; S.link = 'ok'; noteTake(x.notes || []);
       return x;
     });
   }
@@ -383,6 +396,45 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
    *  출석 · 조퇴를 하는 중이면 끝난 뒤에 띄워요. [닫기]를 누르면 1분 뒤에 다시 떠요.
    *  학생은 자기 번호를 누르고 사진을 찍어 확인해요. 사진은 부른 선생님만 봐요. */
   var CL = { next: 0, busy: false, on: false, hush: 0, sent: {}, sig: '' };
+  /* ───────── 결과 · 보건실 이용의 답 (승인 · 반려) ─────────
+   *  학교에서는 휴대폰을 못 쓰니까, 선생님이 승인 · 반려하면 고른 사유와 함께 화면에 크게 띄워요 (호출과 같이 12초마다 확인).
+   *  학생이 [확인했어요]를 누를 때까지 1분 띄우고 1분 쉬기를 되풀이해요 (처리한 지 10분까지 · 서버가 정해요). 출석 · 신청을 하는 중이면 끝난 뒤에 띄워요.
+   *  확인한 답은 다시 안 떠요. 나중에 자기 이름을 누르면 사유까지 다시 볼 수 있어요. */
+  var NT = { list: [], on: false, hush: 0, sig: '', seen: [] }, NSEEN = 'sejong_kiosk_seen';
+  try { NT.seen = JSON.parse(localStorage.getItem(NSEEN) || '[]') || []; } catch (e) {}
+  function noteTake(list) {
+    NT.list = list.filter(function (x) { return NT.seen.indexOf(x.id) < 0; });
+    var ids = NT.list.map(function (x) { return x.id; }), sig = ids.join(), old = NT.sig.split(',');
+    if (sig === NT.sig) return;
+    NT.sig = sig;
+    var fresh = ids.some(function (i) { return old.indexOf(i) < 0; });
+    if (fresh) NT.hush = 0;
+    if (NT.on && !ids.length) closeModal(); else if (NT.on && fresh) openNotes();
+  }
+  /** 띄울 답이 있으면 띄워요 → 답이 떠 있으면 true (호출은 그다음에) */
+  function noteShow() {
+    if (NT.on) return true;
+    if (!S.token || !NT.list.length || Date.now() < NT.hush || !$('board') || ($('modal').classList.contains('open') && !CL.on)) return false;
+    openNotes(); return true;
+  }
+  function noteOk(id) {
+    NT.seen = NT.seen.concat(id).slice(-40); try { localStorage.setItem(NSEEN, JSON.stringify(NT.seen)); } catch (e) {}
+    NT.list = NT.list.filter(function (x) { return x.id !== id; }); NT.sig = NT.list.map(function (x) { return x.id; }).join();
+    if (NT.list.length) { openNotes(); return; }
+    NT.on = false; closeModal(); refresh().then(function () { paint(); callShow(); });
+  }
+  function openNotes() {
+    openModal('📢 선생님 답이 왔어요'); NT.on = true;
+    var body = $('mbody'), many = NT.list.length > 1;
+    body.appendChild(h('div', { class: 'nts' + (many ? ' many' : '') }, NT.list.map(function (x) {
+      var s = S.students.filter(function (y) { return y.no === x.no; })[0];
+      return h('div', { class: 'nt' + (x.status === '반려' ? ' no' : '') }, h('div', { class: 'nw', text: (S.cls ? S.cls.name : '') + ' ' + x.no + '번' }), h('div', { class: 'nb fit', text: (s ? s.name + ' ' : '') + '학생' }),
+        h('div', { class: 'ns' }, h('span', { text: x.kind + ' 요청이' }), ' ', h('span', null, h('em', { text: x.status }), '되었습니다.')), h('div', { class: 'nr', text: '사유: ' + x.msg }),
+        h('button', { class: 'btn', type: 'button', onclick: function () { noteOk(x.id); } }, '확인했어요'));
+    })));
+    body.appendChild(h('p', { class: 'muted ch', text: '신청한 학생이 직접 눌러 주세요. 다른 친구는 이름을 불러서 알려 주면 고마워요.' }));
+    fitAll(); closeModal.t = setTimeout(closeModal, 60000);
+  }
   function callPoll() {
     var d = new Date(), hh = d.getHours(), day = d.getDay() % 6 !== 0 && hh >= 7 && hh < 18;
     if (CL.on && !callLive()) closeModal();   // 띄워 둔 호출이 모두 끝났어요
@@ -391,7 +443,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
     call({ a: 'calls' }).then(function (x) {
       CL.busy = false; CL.next = Date.now() + (day ? 12000 : 60000);
       if (!x.ok) { if (!x.auth && x.net) { S.link = 'bad'; paint(); } return; }
-      var back = S.link !== 'ok'; S.link = 'ok'; callTake(x.calls || []); if (back) paint();
+      var back = S.link !== 'ok'; S.link = 'ok'; noteTake(x.notes || []); callTake(x.calls || []); if (back) paint();
     });
   }
   function callTake(list) {
@@ -406,6 +458,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
   }
   function callLive() { return S.calls.length > 0; }
   function callShow() {
+    if (noteShow()) return;   // 승인 · 반려 답을 먼저 띄워요
     if (!S.token || !S.calls.length || Date.now() < CL.hush || $('modal').classList.contains('open') || !$('board')) return;
     openCalls();
   }
@@ -478,8 +531,8 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
   /* ───────── 출석 ───────── */
   /** [닫기] 막기: 단추와 사유를 모두 하기 전에는 닫을 수 없는 화면에서 켜요. 새 화면을 열거나 다 끝나면 저절로 풀려요 */
   function lockClose(on) { $('mclose').disabled = !!on; }
-  function openModal(title) { lockClose(false); CL.on = false; clearTimeout(closeModal.t); clearInterval(closeModal.c); $('mtitle').textContent = title; $('mbody').textContent = ''; $('modal').className = 'back open'; }
-  function closeModal() { lockClose(false); if (CL.on) CL.hush = Date.now() + 60000; CL.on = false; stopCam(); clearTimeout(closeModal.t); clearInterval(closeModal.c); $('modal').className = 'back'; paint(); }
+  function openModal(title) { lockClose(false); CL.on = NT.on = false; clearTimeout(closeModal.t); clearInterval(closeModal.c); $('mtitle').textContent = title; $('mbody').textContent = ''; $('modal').className = 'back open'; }
+  function closeModal() { lockClose(false); if (CL.on) CL.hush = Date.now() + 60000; if (NT.on) NT.hush = Date.now() + 60000; CL.on = NT.on = false; stopCam(); clearTimeout(closeModal.t); clearInterval(closeModal.c); $('modal').className = 'back'; paint(); }
   function stopCam() { if (stream) { try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} } stream = null; }
   function openCheckin() {
     openModal('📸 출석 확인 · 내 이름을 눌러요');
@@ -573,8 +626,8 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
       var mine = lvOf(s.no, health);
       body.appendChild(h('button', { type: 'button', class: 'backbtn', onclick: function () { if (!busy) openLeave(!!health); } }, '← 이름 다시 고르기'));
       if (mine.length) body.appendChild(h('div', { class: 'lvmine' }, mine.map(function (x) {
-        return h('div', { class: 'lvrow' }, h('span', { class: 'w', text: x.kind + (lvWhenText(x) ? ' · ' + lvWhenText(x) : '') + ' · ' + x.time.slice(0, 5) + ' 신청' }), h('span', { class: 'lvs' + lvCls(x), text: lvWord(x) }),
-          x.status === '대기' ? h('button', { type: 'button', onclick: function () { if (busy) return; busy = true; call({ a: 'leave_cancel', id: x.id, no: s.no }).then(function (r) { busy = false; note = r.ok ? '' : (r.error || '거두지 못했어요.'); if (!S.token) return; refresh().then(draw); }); } }, '거두기') : null);
+        return h('div', { class: 'lvone' }, h('div', { class: 'lvrow' }, h('span', { class: 'w', text: x.kind + (lvWhenText(x) ? ' · ' + lvWhenText(x) : '') + ' · ' + x.time.slice(0, 5) + ' 신청' }), h('span', { class: 'lvs' + lvCls(x), text: lvWord(x) }),
+          x.status === '대기' ? h('button', { type: 'button', onclick: function () { if (busy) return; busy = true; call({ a: 'leave_cancel', id: x.id, no: s.no }).then(function (r) { busy = false; note = r.ok ? '' : (r.error || '거두지 못했어요.'); if (!S.token) return; refresh().then(draw); }); } }, '거두기') : null), x.msg ? h('div', { class: 'lvmsg', text: '사유: ' + x.msg }) : null);
       })));
       if (mine.some(function (x) { return x.status === '재시도 요청'; })) body.appendChild(h('p', { class: 'msg bad', text: '🔁 재시도 요청: 선생님이 20분 안에 확인하지 못했어요. 아래에서 다시 신청하거나 선생님께 직접 말씀드려 주세요.' }));
       body.appendChild(h('div', { class: 'lvq', text: '① 무엇을 알리나요?' })); body.appendChild(opts(health ? [LV_HEALTH] : ['조퇴', '외출', '결과'], 'kind', function () { F.when = ''; F.back = ''; }));
@@ -590,7 +643,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
             busy = false; if (!S.token) return;
             if (!r.ok) { note = r.error || '보내지 못했어요.'; draw(); return; }
             refresh().then(function () { if (!$('modal').classList.contains('open')) return; lockClose(false); body.textContent = ''; $('mtitle').textContent = '보냈어요';
-              body.appendChild(h('div', { class: 'result' }, h('div', { text: s.no + '번 ' + s.name }), h('div', { class: 'big', text: F.kind + ' 신청을 보냈어요' }), h('div', { class: 'muted', text: (health ? '담임 선생님과 보건 선생님께 갔어요. 한 분이 확인하면' : '담임 선생님이 확인하면') + ' 이 화면의 내 이름에 결과가 보여요' })));
+              body.appendChild(h('div', { class: 'result' }, h('div', { text: s.no + '번 ' + s.name }), h('div', { class: 'big', text: F.kind + ' 신청을 보냈어요' }), h('div', { class: 'muted', text: (health ? '담임 선생님과 보건 선생님께 갔어요. 한 분이 확인하면' : '담임 선생님이 확인하면') + (health || F.kind === '결과' ? ' 이 화면에 크게 알려 줘요' : ' 이 화면의 내 이름에 결과가 보여요') })));
               clearTimeout(closeModal.t); closeModal.t = setTimeout(closeModal, 4000); });
           });
         } });
