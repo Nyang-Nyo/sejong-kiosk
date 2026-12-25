@@ -39,7 +39,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
 .pill{background:#edf6f1;border:1px solid #c9e4d6;color:#1c5b43;padding:8px 14px;border-radius:10px;font-weight:800;font-size:1rem}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#e0a030;margin-left:8px;vertical-align:middle}
 .dot.ok{background:#2b9a66}.dot.bad{background:#d24a3a}
-.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.17fr) minmax(0,1.02fr) minmax(0,.86fr);gap:12px;margin-top:14px}
+.hero{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
 .hbtn{border-radius:18px;padding:22px;text-align:left;min-height:128px;display:flex;flex-direction:column;justify-content:space-between;border:2px solid transparent}
 .hbtn:active{transform:scale(.985)}
 .hbtn.in{background:#1f6b4e;color:#fff;box-shadow:0 8px 20px rgba(31,107,78,.24)}
@@ -154,7 +154,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
 .lvs{border-radius:999px;padding:2px 10px;font-size:.88rem;font-weight:800;white-space:nowrap;background:#fff1d6;color:#7a5200}
 .lvs.ok{background:#e4f5ec;color:#195d43}.lvs.no{background:#fdebe5;color:#b3261e}
 .chip.late{background:#fff1e0;color:#8a5200}.result .big.late{color:#b45309}.latenote{margin:0 0 10px;text-align:center;text-wrap:balance}
-.result.late{background:#fff8ee;border-color:#f0cf9d;padding:16px 20px}.result.late .big{font-size:2.3rem;margin:4px 0}.whybox{max-width:520px;margin:18px auto 0}.whybox .opt{padding:0 13px}
+.result.late{background:#fff8ee;border-color:#f0cf9d;padding:16px 20px}.result.late .big{font-size:2.3rem;margin:4px 0}.whybox{max-width:520px;margin:18px auto 0}.whybox .opt{padding:0 12px}.whybox .lvin{margin-top:0}.whyhint{margin:10px 0 0;font-size:.95rem;text-align:center;text-wrap:balance}
 .tile .st.wait{color:#9a6500}.tile .st.no{color:#b3261e}
 /* 학생 호출 */
 .cl{background:#f6f2fc;border:2px solid #cbb9ea;border-radius:20px;padding:26px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px}
@@ -183,6 +183,10 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
 .reg input.nm{font-size:1.05rem;letter-spacing:0;font-weight:600;height:50px}
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#1c2432;color:#fff;padding:13px 22px;border-radius:12px;font-weight:800;display:none;z-index:20;max-width:90vw;text-align:center}
 .toast.show{display:block}
+/* 첫 화면 네 칸은 어느 화면에서나 가로 크기가 같아요. 좁으면 아이콘을 빼서 글씨를 크게 유지해요 */
+@media (max-width:1000px){.hbtn .ic{display:none}.hbtn{justify-content:center;text-align:center;padding-left:.5rem;padding-right:.5rem}.hbtn>span:last-child{width:100%}.hbtn .ds{text-wrap:balance}}
+@media (min-width:621px) and (max-width:1000px){.hbtn .tt{font-size:1.4rem}.hbtn .ds{font-size:.88rem}}
+@media (max-width:620px){.hbtn .tt{font-size:1.3rem}}
 </style>
 </head>
 <body>
@@ -592,31 +596,34 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
   /** 지각인데 아직 사유를 안 적었나요 (w = 적었음 · 글은 태블릿으로 오지 않아요) */
   function needWhy(a) { return !!a && isLate(a) && !a.w; }
   /* ───────── 지각 사유 ─────────
-   *  지각으로 출석하면 화면이 저절로 닫히지 않고 사유를 적어요 → 담임 선생님만 온라인 교무실 › 출석확인에서 봐요.
+   *  지각으로 출석하면 화면이 저절로 닫히지 않고 사유를 적어요 → 담임 선생님과 관리자가 온라인 교무실 › 출석확인에서 봐요.
+   *  단추(구분)와 사유를 둘 다 넣어야 [확인]을 누를 수 있어요. 단추는 선생님이 가려 보기 쉽게 하는 것이라 사유 칸에 글을 대신 넣어 주지 않아요.
    *  2분 동안 아무것도 안 누르면 다음 친구를 위해 닫혀요. 그때는 출석 칸에서 내 이름을 다시 누르면 적을 수 있어요. */
-  var WHY = ['늦잠', '병원', '가정 일', '몸이 아파서', '버스가 늦어서'];
+  var WHY = ['늦잠', '병원진료', '가정 일', '몸이 아파서', '버스가 늦어서'];
   function lateWhy(s, x) {
     openModal('⏰ 지각 · ' + s.no + '번 ' + s.name);
-    var body = $('mbody'), busy = false, msg = h('div', { class: 'msg bad' });
+    var body = $('mbody'), busy = false, kind = '', msg = h('div', { class: 'msg bad' });
+    function full() { return !!kind && inp.value.trim().length >= 2; }
     function wake() { clearTimeout(closeModal.t); closeModal.t = setTimeout(closeModal, 120000); }
-    function look() { if (inp.value.trim().length >= 2 && !busy) ok.removeAttribute('disabled'); else ok.setAttribute('disabled', 'disabled'); wake(); }
-    var inp = h('input', { class: 'lvin', type: 'text', maxlength: '60', placeholder: '왜 늦었는지 적어요 (60자까지)', 'aria-label': '지각 사유', oninput: function () { msg.textContent = ''; look(); } });
-    var ok = h('button', { class: 'btn', type: 'button', style: 'width:100%;margin-top:14px', disabled: 'disabled', text: '확인', onclick: function () {
-      if (busy || inp.value.trim().length < 2) return;
+    function look() { if (full() && !busy) ok.removeAttribute('disabled'); else ok.setAttribute('disabled', 'disabled'); wake(); }
+    var inp = h('input', { class: 'lvin', type: 'text', maxlength: '60', placeholder: '예) 알람을 못 들었어요 (60자까지)', 'aria-label': '지각 사유', oninput: function () { msg.textContent = ''; look(); } });
+    var chips = h('div', { class: 'opts' }, WHY.map(function (v) { return h('button', { class: 'opt', type: 'button', 'aria-pressed': 'false', onclick: function () {
+      kind = v; msg.textContent = ''; [].forEach.call(chips.children, function (b) { var on = b.textContent === v; b.className = 'opt' + (on ? ' on' : ''); b.setAttribute('aria-pressed', String(on)); }); look(); } }, v); }));
+    var ok = h('button', { class: 'btn', type: 'button', style: 'width:100%;margin-top:10px', disabled: 'disabled', text: '확인', onclick: function () {
+      if (busy || !full()) return;
       busy = true; ok.textContent = '보내는 중…'; ok.setAttribute('disabled', 'disabled'); msg.textContent = '';
-      call({ a: 'late_why', no: s.no, why: inp.value.trim() }).then(function (r) {
+      call({ a: 'late_why', no: s.no, kind: kind, why: inp.value.trim() }).then(function (r) {
         busy = false; if (r.auth) return;
         if (!r.ok && !r.dup) { ok.textContent = '확인'; msg.textContent = (r.error || '보내지 못했어요.') + '\n다시 눌러 주세요.'; look(); return; }
         S.att.forEach(function (a) { if (a.no === s.no) a.w = 1; });
         if (!$('modal').classList.contains('open')) return;
         body.textContent = ''; $('mtitle').textContent = '사유를 보냈어요';
-        body.appendChild(h('div', { class: 'result' }, h('div', { text: s.no + '번 ' + s.name }), h('div', { class: 'big', text: r.dup ? '이미 적었어요' : '확인했어요' }), h('div', { class: 'muted', text: '담임 선생님만 볼 수 있어요. 이제 교실에서 준비해요' })));
+        body.appendChild(h('div', { class: 'result' }, h('div', { text: s.no + '번 ' + s.name }), h('div', { class: 'big', text: r.dup ? '이미 적었어요' : '확인했어요' }), h('div', { class: 'muted', text: '선생님만 볼 수 있어요. 이제 교실에서 준비해요' })));
         clearTimeout(closeModal.t); closeModal.t = setTimeout(closeModal, 3000);
       });
     } });
     body.appendChild(h('div', { class: 'result late' }, h('div', { text: s.no + '번 ' + s.name }), h('div', { class: 'big late', text: '지각입니다' }), h('div', { class: 'muted', text: String(x.time || '').slice(0, 5) + ' 출석 · ' + (x.lateAt || S.lateAt) + ' 부터는 지각이에요' })));
-    body.appendChild(h('div', { class: 'whybox' }, h('div', { class: 'lvq', text: '늦은 사유를 적어 주세요' }),
-      h('div', { class: 'opts' }, WHY.map(function (v) { return h('button', { class: 'opt', type: 'button', onclick: function () { inp.value = v; msg.textContent = ''; look(); } }, v); })), inp, ok, msg));
+    body.appendChild(h('div', { class: 'whybox' }, h('div', { class: 'lvq', text: '① 왜 늦었는지 하나 골라요' }), chips, h('div', { class: 'lvq', text: '② 사유를 자세히 적어요' }), inp, h('p', { class: 'muted whyhint', text: '①과 ②를 모두 해야 [확인]을 누를 수 있어요.' }), ok, msg));
     wake();
   }
   function done(s, x) {
