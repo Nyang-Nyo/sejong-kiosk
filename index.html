@@ -863,6 +863,34 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
   $('mclose').onclick = closeModal;
   window.addEventListener('resize', function () { paint(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && S.token && S.cls) { CL.next = 0; if (!$('modal').classList.contains('open')) refresh().then(function () { paint(); callTake(S.calls); }); } });
+  /* ───────── 자동 새로고침 ─────────
+   *  깃허브에 새 화면이 올라오면 태블릿이 스스로 알아채고 새로고침해요 (껐다 켤 필요 없음). 5분마다 파일이 올라온 때만 가볍게 물어봐요.
+   *  지금 열린 화면이 올라온 때(document.lastModified)보다 새것이면, 2분 동안 아무도 안 눌렀고 창 · 호출 · 답이 하나도 없을 때 바꿔요.
+   *  같은 새 화면은 30분에 한 번만 시도해서 새로고침이 되풀이되지 않아요 */
+  var UP = { at: Date.now(), next: Date.now() + 60000, busy: false, m: 0 }, UKEY = 'sejong_kiosk_up', UME = Date.parse(document.lastModified) || Date.now();
+  ['pointerdown', 'touchstart', 'keydown', 'input'].forEach(function (ev) { window.addEventListener(ev, function () { UP.at = Date.now(); }, { passive: true, capture: true }); });
+  function upIdle() { return Date.now() - UP.at > 120000 && !$('modal').classList.contains('open') && !callLive() && !NT.list.length && !BB.busy && !CL.busy; }
+  function upGo() {
+    var old = null; try { old = JSON.parse(localStorage.getItem(UKEY) || 'null'); } catch (e) {}
+    if (old && old.m === UP.m && Math.abs(Date.now() - old.t) < 1800000) { UP.m = 0; return; }
+    UP.busy = true;
+    fetch(location.href.split('#')[0], { cache: 'reload' }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (t) {   // 새 화면을 끝까지 받은 것을 보고 나서 바꿔요 (인터넷이 끊긴 때 빈 화면이 안 되게)
+      UP.busy = false; if (!/<\/html>\s*$/.test(t) || !upIdle()) return;
+      try { localStorage.setItem(UKEY, JSON.stringify({ m: UP.m, t: Date.now() })); } catch (e) { UP.m = 0; return; }
+      location.reload();
+    }).catch(function () { UP.busy = false; });
+  }
+  function upLook() {
+    if (UP.busy) return;
+    if (UP.m) { if (upIdle()) upGo(); return; }
+    if (Date.now() < UP.next) return;
+    UP.busy = true; UP.next = Date.now() + 300000;
+    fetch(location.pathname + '?up=' + Date.now(), { method: 'HEAD', cache: 'no-store' }).then(function (r) {
+      var m = r.ok ? Date.parse(r.headers.get('last-modified') || '') : 0; UP.busy = false;
+      if (m && m > UME + 1500) UP.m = m;
+    }).catch(function () { UP.busy = false; });
+  }
+  setInterval(upLook, 20000);
   S.token = lsGet();
   if (S.token) start(); else drawRegister('');
 })();
