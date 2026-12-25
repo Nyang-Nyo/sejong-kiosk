@@ -417,7 +417,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
   function refresh() {
     return call({ a: 'state' }).then(function (x) {
       if (!x.ok) { if (!x.auth) { S.link = 'bad'; paint(); } return x; }
-      S.cls = x.cls; S.students = x.students || []; S.att = x.att || []; S.lateAt = x.lateAt || ''; S.sub = !!x.sub; S.bells = x.bells || null; S.opt = optOf(x.opt); S.today = x.today; S.board = x.board || null; S.calls = x.calls || []; S.leaves = x.leaves || []; S.pin = x.pin; S.link = 'ok'; noteTake(x.notes || []);
+      S.cls = x.cls; S.students = x.students || []; S.att = x.att || []; S.lateAt = x.lateAt || ''; S.sub = !!x.sub; S.bells = x.bells || null; S.opt = optOf(x.opt); S.bellV = x.bellV || 0; bellGet(); S.today = x.today; S.board = x.board || null; S.calls = x.calls || []; S.leaves = x.leaves || []; S.pin = x.pin; S.link = 'ok'; noteTake(x.notes || []);
       return x;
     });
   }
@@ -438,21 +438,25 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
    *  12초마다 가볍게 물어보고(수업 있는 시간 밖에는 1분마다), 새 호출이 오면 화면 가운데에 띄워요.
    *  출석 · 조퇴를 하는 중이면 끝난 뒤에 띄워요. [닫기]를 누르면 1분 뒤에 다시 떠요.
    *  학생은 자기 번호를 누르고 사진을 찍어 확인해요. 사진은 부른 선생님만 봐요. */
-  /* 현관 벨 소리 '띵~동~' (파일 없이 화면이 직접 만들어요 · 교무실 Index.html 과 태블릿 index.html 이 같은 식이에요)
-   *  띵 = 미(659Hz) · 동 = 도(523Hz). 종을 때린 것처럼 곧바로 커졌다가 길게 사라져요. times = 몇 번 울릴지 */
-  function bellNote(c, out, f, t, len) {
-    [[1, 1], [2, 0.34], [3, 0.15], [4.16, 0.07], [5.43, 0.035]].forEach(function (p, i) {
-      var o = c.createOscillator(), g = c.createGain(), d = len / (1 + i * 0.7);
-      o.type = 'sine'; o.frequency.value = f * p[0]; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(p[1], t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-      o.connect(g); g.connect(out); o.start(t); o.stop(t + d + 0.05);
-    });
+  /* 학생호출 알림음 '띵동' (악기 연주 mp3): 키오스크 서버에서 처음 한 번 받아 이 태블릿에 저장해 둬요. 서버의 번호(S.bellV)가 바뀌면 새로 받아요 */
+  var BSND = 'sejong_kiosk_bell', BB = { v: 0, buf: null, busy: false };
+  function bellSet(c, v, mp3) {
+    var s = atob(mp3), u = new Uint8Array(s.length), i; for (i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+    return new Promise(function (ok, no) { c.decodeAudioData(u.buffer, ok, no); }).then(function (b) { BB.buf = b; BB.v = v; });
   }
-  function bellMake(c, t, times, vol) {   // 끝나는 때를 돌려줘요
-    var g = c.createGain(), i; g.gain.value = 0.5 * (vol || 1); g.connect(c.destination);
-    for (i = 0; i < times; i++) { bellNote(c, g, 659.26, t + i * 2.1, 1.7); bellNote(c, g, 523.25, t + i * 2.1 + 0.68, 2.6); }
-    return t + (times - 1) * 2.1 + 3.4;
+  function bellGet() {
+    var c = bellCtx(); if (!c || BB.busy || !S.token || !S.bellV || BB.v === S.bellV) return;
+    var k = null; try { k = JSON.parse(localStorage.getItem(BSND) || 'null'); } catch (e) {}
+    BB.busy = true;
+    (k && k.v === S.bellV ? Promise.resolve(k) : call({ a: 'bell' }).then(function (x) { if (!x.ok) throw 0; try { localStorage.setItem(BSND, JSON.stringify({ v: x.v, mp3: x.mp3 })); } catch (e) {} return x; }))
+      .then(function (x) { return bellSet(c, x.v, x.mp3); }).then(function () { BB.busy = false; }, function () { BB.busy = false; try { localStorage.removeItem(BSND); } catch (e) {} });
   }
-  /* 학생 호출이 처음 뜰 때 '띵~동~ 띵~동~' (담임 선생님이 [태블릿 설정]에서 끌 수 있어요 · 같은 호출은 한 번만)
+  /** 소리 한 벌을 풀어서 울려요 · times 번, gap 초 사이를 두고 */
+  function bellPlay(c, buf, times, gap, vol) {
+    var g = c.createGain(), t = c.currentTime + 0.03, i, s; g.gain.value = vol; g.connect(c.destination);
+    for (i = 0; i < times; i++) { s = c.createBufferSource(); s.buffer = buf; s.connect(g); s.start(t + i * gap); }
+  }
+  /* 학생 호출이 처음 뜰 때 '띵동 띵동' (담임 선생님이 [태블릿 설정]에서 끌 수 있어요 · 같은 호출은 한 번만)
    *  브라우저는 화면을 한 번이라도 누르기 전에는 소리를 막아요 → 막혀 있으면 화면 아래에 작게 알려요 */
   var BL = { c: null, end: 0, rung: {} };
   function bellCtx() { if (!BL.c) { var A = window.AudioContext || window.webkitAudioContext; if (A) try { BL.c = new A(); } catch (e) {} } return BL.c; }
@@ -463,7 +467,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
     var fresh = ids.filter(function (i) { return !BL.rung[i]; }); ids.forEach(function (i) { BL.rung[i] = 1; });
     if (!fresh.length || !S.opt.bell) return;
     var c = bellCtx(); if (!c) return;
-    function go() { if (c.currentTime < BL.end - 0.8) return; BL.end = bellMake(c, c.currentTime + 0.05, 2, 1.5); }
+    function go() { if (!BB.buf || c.currentTime < BL.end - 0.1) return; BL.end = c.currentTime + 2; bellPlay(c, BB.buf, 2, 0.95, 1); }
     if (c.state === 'running') go(); else try { var p = c.resume(); if (p && p.then) p.then(function () { if (c.state === 'running') go(); }, function () {}); } catch (e) {}
   }
   var CL = { next: 0, busy: false, on: false, hush: 0, sent: {}, sig: '' };
