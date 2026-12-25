@@ -708,6 +708,11 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
   }
   upright(); if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', upright);
   document.addEventListener('fullscreenchange', upright);
+  /** [뒤로가기]로 앱이 꺼지지 않게: 열린 창이 있으면 그 창만 닫고(닫기가 막힌 화면은 그대로), 첫 화면이면 아무 일도 없어요.
+   *  홈 · 최근 앱 · 위아래 막대는 웹 화면이 막을 수 없어서 태블릿의 '앱 고정'(풀 때 태블릿 PIN)을 함께 써요 */
+  var held = false;
+  document.addEventListener('click', function () { if (!held) { held = true; try { history.pushState({ kiosk: 1 }, ''); } catch (e) {} } }, true);   // 브라우저는 화면을 한 번 누른 뒤에만 뒤로가기를 붙잡게 해 줘요
+  window.addEventListener('popstate', function () { held = false; if ($('modal').classList.contains('open') && !$('mclose').disabled) closeModal(); });
   $('mclose').onclick = closeModal;
   window.addEventListener('resize', function () { paint(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && S.token && S.cls) { CL.next = 0; if (!$('modal').classList.contains('open')) refresh().then(function () { paint(); callTake(S.calls); }); } });
