@@ -147,7 +147,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
 .opt{min-height:50px;padding:0 16px;border-radius:12px;border:2px solid #dfd9cc;background:#fcfbf8;font-size:1.05rem;font-weight:800;color:#2b3544;white-space:nowrap}
 .opt.on{background:#1f6b4e;border-color:#1f6b4e;color:#fff}
 .lvin{width:100%;min-height:52px;margin-top:8px;border:2px solid #dfd9cc;border-radius:12px;padding:0 14px;font:inherit;font-size:1.05rem}
-@media (max-width:560px){.lvin::placeholder{font-size:11px;letter-spacing:-.02em}}
+@media (max-width:560px){.lvin::placeholder{font-size:10px;letter-spacing:-.02em}}
 .lvmine{border:1px solid #e4cbb8;background:#fffaf4;border-radius:14px;padding:8px 14px;margin-bottom:6px}
 .lvrow{display:flex;align-items:center;gap:10px;padding:7px 0;font-weight:700}
 .lvone + .lvone{border-top:1px dashed #ecdccc}
@@ -642,7 +642,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
       if (F.kind) {
         body.appendChild(h('div', { class: 'lvq', text: (F.kind === '외출' ? '④ ' : '③ ') + (health ? '어디가 불편한지 적어요' : '사유를 골라요') }));
         if (!health) { body.appendChild(opts(LV_WHY, 'why')); body.appendChild(h('div', { class: 'lvq', text: (F.kind === '외출' ? '⑤ ' : '④ ') + '사유를 자세히 적어요' })); }
-        var inp = h('input', { class: 'lvin', type: 'text', maxlength: '30', placeholder: health ? '예) 머리가 아파요 (최소 7자 이상, 최대 30자까지)' : '예) 치과 예약이 있어요 (최소 7자 이상, 최대 30자까지)', 'aria-label': '사유 자세히', value: F.text });
+        var inp = h('input', { class: 'lvin', type: 'text', maxlength: '30', placeholder: health ? '예) 왼쪽 무릎이 찢어졌어요 (최소 7자 이상, 최대 30자까지)' : '예) 치과 예약이 있어요 (최소 7자 이상, 최대 30자까지)', 'aria-label': '사유 자세히', value: F.text });
         var send = h('button', { class: 'btn', style: 'width:100%;margin-top:14px', disabled: ready() && !busy ? null : 'disabled', text: busy ? '보내는 중…' : health ? '담임 · 보건 선생님께 보내기' : '담임 선생님께 보내기', onclick: function () {
           if (busy || !ready()) return; busy = true; note = ''; draw();
           call({ a: 'leave', no: s.no, kind: F.kind, when: F.when, back: F.back, reason: F.why + (F.text.trim() ? ': ' + F.text.trim() : '') }).then(function (r) {
