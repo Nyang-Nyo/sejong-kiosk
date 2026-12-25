@@ -195,6 +195,8 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
 .ns em{font-style:normal;color:#195d43}.nt.no .ns em{color:#b3261e}
 .nr{margin:16px 0 0;padding:14px 16px;border-radius:14px;background:#fff;border:1px solid #cfe6da;font-size:1.6rem;font-weight:800;line-height:1.45;text-wrap:balance}
 .nt.no .nr{border-color:#f3cfc5}
+.nt.re{background:#fff8e8;border-color:#f0c566}.nt.re .ns em{color:#9a5b00}.nt.re .nr{border-color:#f2deb0}
+.nt .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:10px}.nt .two .btn{min-width:0;width:100%;padding-left:8px;padding-right:8px}
 .nt .btn{margin-top:16px;min-width:240px;min-height:64px;font-size:1.3rem}
 .nts.many .nt{padding:14px 16px}.many .nw{font-size:1.1rem}.many .nb{font-size:1.8rem;margin:0 0 2px}.many .ns{font-size:1.25rem}.many .nr{font-size:1.2rem;margin-top:8px;padding:8px 12px}.many .nt .btn{margin-top:10px;min-height:54px;font-size:1.1rem}
 .tbar{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:10px 12px 10px 16px;border:2px solid #b9c6e6;border-radius:14px;background:#f2f5fd}.tbar b{flex:1 1 0;min-width:0;text-wrap:balance}.tbar .btn,.pinbtn{background:#27407a}.tbar .btn{min-height:52px;font-size:1.05rem;white-space:nowrap}.pinbtn{margin-top:16px;max-width:100%}
@@ -286,7 +288,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
   /* ───────── 첫 화면 ───────── */
   /** 지각인가요: 선생님이 정한 지각 시작시간(S.lateAt · 08:40 모양)부터 누른 출석. 아직 안 정했으면 가리지 않아요 */
   /** 담임 선생님이 정한 우리 반 태블릿 설정 (교무실 › 키오스크 › 학생출석 › [태블릿 설정]) · 아직 없으면 처음 모습 */
-  function optOf(o) { o = o || {}; return { hide: o.hide || [], mark: o.mark !== false, snap: o.snap === 3 || o.snap === 5 ? o.snap : 2, bell: o.bell !== false, msg: String(o.msg || '') }; }
+  function optOf(o) { o = o || {}; return { hide: o.hide || [], mark: o.mark !== false, snap: o.snap === 3 || o.snap === 5 ? o.snap : 2, bell: o.bell !== false, mute: o.mute || [], msg: String(o.msg || '') }; }
   /** 화면에 '지각'이라고 보일까요 (선생님이 끄면 태블릿에는 출석으로만 · 지각 사유를 적는 것은 그대로) */
   function showLate(a) { return S.opt.mark && isLate(a); }
   function isLate(a) { return !!S.lateAt && !!a && String(a.time) >= S.lateAt + ':00'; }
@@ -460,12 +462,13 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
    *  브라우저는 화면을 한 번이라도 누르기 전에는 소리를 막아요 → 막혀 있으면 화면 아래에 작게 알려요 */
   var BL = { c: null, end: 0, rung: {} };
   function bellCtx() { if (!BL.c) { var A = window.AudioContext || window.webkitAudioContext; if (A) try { BL.c = new A(); } catch (e) {} } return BL.c; }
-  function bellHint() { var e = $('snd'), c = BL.c; if (e) e.hidden = !(S.token && S.opt.bell && c && c.state !== 'running' && $('board')); }
+  function bellHint() { var e = $('snd'), c = BL.c; if (e) e.hidden = !(S.token && (S.opt.bell || S.opt.mute.length < 3) && c && c.state !== 'running' && $('board')); }
   function bellWake() { var c = bellCtx(); if (!c) return; if (c.state !== 'running') try { var p = c.resume(); if (p && p.then) p.then(bellHint, function () {}); } catch (e) {} bellHint(); }
   ['pointerup', 'click', 'touchend', 'keydown'].forEach(function (ev) { window.addEventListener(ev, bellWake, { passive: true, capture: true }); });
-  function bellCall(ids) {
+  function bellCall(ids, loud) {   // loud = 이번에 소리를 낼 것 (안 적으면 학생호출 = 학생호출 알림음 설정대로)
     var fresh = ids.filter(function (i) { return !BL.rung[i]; }); ids.forEach(function (i) { BL.rung[i] = 1; });
-    if (!fresh.length || !S.opt.bell) return;
+    if (loud) fresh = fresh.filter(function (i) { return loud.indexOf(i) >= 0; });
+    if (!fresh.length || (!loud && !S.opt.bell)) return;
     var c = bellCtx(); if (!c) return;
     function go() { if (!BB.buf || c.currentTime < BL.end - 0.1) return; BL.end = c.currentTime + 2; bellPlay(c, BB.buf, 2, 0.95, 1); }
     if (c.state === 'running') go(); else try { var p = c.resume(); if (p && p.then) p.then(function () { if (c.state === 'running') go(); }, function () {}); } catch (e) {}
@@ -475,7 +478,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
    *  학교에서는 휴대폰을 못 쓰니까, 선생님이 승인 · 반려하면 고른 사유와 함께 화면에 크게 띄워요 (호출과 같이 12초마다 확인).
    *  학생이 [확인했어요]를 누를 때까지 1분 띄우고 1분 쉬기를 되풀이해요 (처리한 지 10분까지 · 서버가 정해요). 출석 · 신청을 하는 중이면 끝난 뒤에 띄워요.
    *  확인한 답은 다시 안 떠요. 나중에 자기 이름을 누르면 사유까지 다시 볼 수 있어요. */
-  var NT = { list: [], on: false, hush: 0, sig: '', seen: [] }, NSEEN = 'sejong_kiosk_seen';
+  var NT = { list: [], on: false, hush: 0, sig: '', seen: [] }, RETRY = '재시도 요청', NSEEN = 'sejong_kiosk_seen';
   try { NT.seen = JSON.parse(localStorage.getItem(NSEEN) || '[]') || []; } catch (e) {}
   function noteTake(list) {
     NT.list = list.filter(function (x) { return NT.seen.indexOf(x.id) < 0; });
@@ -493,19 +496,31 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
     openNotes(); return true;
   }
   function noteOk(id) {
-    NT.seen = NT.seen.concat(id).slice(-40); try { localStorage.setItem(NSEEN, JSON.stringify(NT.seen)); } catch (e) {}
-    NT.list = NT.list.filter(function (x) { return x.id !== id; }); NT.sig = NT.list.map(function (x) { return x.id; }).join();
+    noteSeen(id);
     if (NT.list.length) { openNotes(); return; }
     NT.on = false; closeModal(); refresh().then(function () { paint(); callShow(); });
   }
+  function noteSeen(id) {
+    NT.seen = NT.seen.concat(id).slice(-40); try { localStorage.setItem(NSEEN, JSON.stringify(NT.seen)); } catch (e) {}
+    NT.list = NT.list.filter(function (x) { return x.id !== id; }); NT.sig = NT.list.map(function (x) { return x.id; }).join();
+  }
+  /** 재시도 요청(20분 동안 승인 · 반려가 없던 신청)에서 바로 다시 신청하기 */
+  function noteAgain(x) {
+    var s = S.students.filter(function (y) { return y.no === x.no; })[0]; if (!s) { noteOk(x.id); return; }
+    noteSeen(x.id); NT.on = false; leaveForm(s, x.kind === LV_HEALTH, x.kind); refresh().then(function () { paint(); });
+  }
   function openNotes() {
-    openModal('📢 선생님 답이 왔어요'); NT.on = true;
+    var re = NT.list.filter(function (x) { return x.status === RETRY; });
+    openModal(re.length === NT.list.length ? '🔁 다시 신청해 주세요' : '📢 선생님 답이 왔어요'); NT.on = true;
+    bellCall(NT.list.map(function (x) { return x.id; }), NT.list.filter(function (x) { return S.opt.mute.indexOf(x.status) < 0; }).map(function (x) { return x.id; }));   // 승인 · 반려 · 재시도 요청도 학생호출처럼 '띵동 띵동' (같은 답은 한 번만 · 종류마다 끌 수 있어요)
     var body = $('mbody'), many = NT.list.length > 1;
     body.appendChild(h('div', { class: 'nts' + (many ? ' many' : '') }, NT.list.map(function (x) {
       var s = S.students.filter(function (y) { return y.no === x.no; })[0];
-      return h('div', { class: 'nt' + (x.status === '반려' ? ' no' : '') }, h('div', { class: 'nw', text: (S.cls ? S.cls.name : '') + ' ' + x.no + '번' }), h('div', { class: 'nb fit', text: (s ? s.name + ' ' : '') + '학생' }),
-        h('div', { class: 'ns' }, h('span', { text: x.kind + ' 요청이' }), ' ', h('span', null, h('em', { text: x.status }), '되었습니다.')), h('div', { class: 'nr', text: '사유: ' + x.msg }),
-        h('button', { class: 'btn', type: 'button', onclick: function () { noteOk(x.id); } }, '확인했어요'));
+      var again = x.status === RETRY;
+      return h('div', { class: 'nt' + (again ? ' re' : x.status === '반려' ? ' no' : '') }, h('div', { class: 'nw', text: (S.cls ? S.cls.name : '') + ' ' + x.no + '번' }), h('div', { class: 'nb fit', text: (s ? s.name + ' ' : '') + '학생' }),
+        again ? h('div', { class: 'ns' }, h('span', { text: x.kind + ' 신청을' }), ' ', h('span', null, '선생님이 ', h('em', { text: '아직 못 보셨어요.' })))
+          : h('div', { class: 'ns' }, h('span', { text: x.kind + ' 요청이' }), ' ', h('span', null, h('em', { text: x.status }), '되었습니다.')), h('div', { class: 'nr', text: (again ? '' : '사유: ') + x.msg }),
+        again ? h('div', { class: 'two' }, h('button', { class: 'btn line', type: 'button', onclick: function () { noteOk(x.id); } }, '확인했어요'), h('button', { class: 'btn', type: 'button', onclick: function () { noteAgain(x); } }, '🔁 다시 신청하기')) : h('button', { class: 'btn', type: 'button', onclick: function () { noteOk(x.id); } }, '확인했어요'));
     })));
     body.appendChild(h('p', { class: 'muted ch', text: '신청한 학생이 직접 눌러 주세요. 다른 친구는 이름을 불러서 알려 주면 고마워요.' }));
     fitAll(); closeModal.t = setTimeout(closeModal, 60000);
@@ -691,9 +706,9 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
     });
     body.appendChild(grid); fitAll();
   }
-  function leaveForm(s, health) {
+  function leaveForm(s, health, kind) {   // kind = 재시도 요청에서 왔을 때 미리 골라 둘 종류
     openModal((health ? '🩺 ' : '🚪 ') + s.no + '번 ' + s.name);
-    var body = $('mbody'), F = { kind: health ? LV_HEALTH : '', when: '', back: '', why: health ? LV_HEALTH : '', text: '' }, busy = false, note = '';
+    var body = $('mbody'), F = { kind: health ? LV_HEALTH : ['조퇴', '외출', '결과'].indexOf(kind) >= 0 ? kind : '', when: '', back: '', why: health ? LV_HEALTH : '', text: '' }, busy = false, note = '';
     function opts(list, key, after) { return h('div', { class: 'opts' }, list.map(function (v) { return h('button', { class: 'opt' + (F[key] === v ? ' on' : ''), type: 'button', onclick: function () { F[key] = v; if (after) after(); note = ''; draw(); } }, v); })); }
     function ready() { return F.kind && F.when && (F.kind !== '외출' || F.back) && F.why && F.text.trim().replace(/\s+/g, ' ').length >= 7; }   // 단추와 사유(7자 이상 · 띄어쓰기도 세요)를 모두 해야 보낼 수 있어요
     function wake() { clearTimeout(closeModal.t); closeModal.t = setTimeout(closeModal, 120000); }   // 2분 동안 아무것도 안 누르면 다음 친구를 위해 닫혀요
