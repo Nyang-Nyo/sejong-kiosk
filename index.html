@@ -112,6 +112,16 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
   .board .half{grid-column:span 2}
   .two{grid-template-columns:minmax(0,1fr)}
 }
+/* 담임 선생님이 [태블릿 설정]에서 정한 것: 우리 반 한마디 · 숨긴 칸이 있을 때의 자리 나누기 (layout 함수가 --P · --L · --RP · --RL 을 정해요) */
+.say{flex:none;margin-top:12px;padding:12px 18px;border:2px solid #ebcb6b;border-radius:16px;background:#fff3c9;font-size:1.35rem;font-weight:900;text-align:center;overflow-wrap:anywhere;text-wrap:balance}
+.say[hidden]{display:none}
+@media (min-width:621px){
+  .say{margin-top:0;padding:.5rem .9rem;border-radius:.9rem;font-size:1.3rem;line-height:1.35}
+  .board.cut{grid-template-rows:var(--RP)}.board.cut .card.sp{grid-column:span var(--P)}
+}
+@media (min-width:900px) and (orientation:landscape){
+  .board.cut{grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:var(--RL)}.board.cut .card.sp{grid-column:span var(--L)}
+}
 /* 소식 · 칭찬: 윗줄에 말머리 · 날짜(쓴 사람), 아랫줄에 글 (3줄까지) */
 .trim .row{flex-wrap:wrap;row-gap:2px}
 .trim .row .txt{order:3;flex:1 1 100%;-webkit-line-clamp:3}
@@ -227,7 +237,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
   // 이 화면에는 학생 자료가 없어요. 등록된 태블릿만 아래 주소에서 자기 반 자료를 받아요.
   var API = 'https://script.google.com/macros/s/AKfycbyBjSxQgUxfJWNu7VPjpJb0qO3y_CFPd3gCq2_JJuUG9lppmJzyxAcc8ZcKA_TgdnPj/exec';
   var KEY = 'sejong_kiosk_token', DAYS = ['일', '월', '화', '수', '목', '금', '토'];
-  var S = { token: '', cls: null, students: [], att: [], today: '', board: null, calls: [], link: 'wait', wk: 0, wkT: 0 }, stream = null, timers = [];
+  var S = { token: '', cls: null, students: [], att: [], today: '', board: null, opt: { hide: [], mark: true, snap: 2, msg: '' }, calls: [], link: 'wait', wk: 0, wkT: 0 }, stream = null, timers = [];
   var $ = function (id) { return document.getElementById(id); };
   function h(tag, attrs) {
     var e = document.createElement(tag), i, k;
@@ -273,6 +283,10 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
 
   /* ───────── 첫 화면 ───────── */
   /** 지각인가요: 선생님이 정한 지각 시작시간(S.lateAt · 08:40 모양)부터 누른 출석. 아직 안 정했으면 가리지 않아요 */
+  /** 담임 선생님이 정한 우리 반 태블릿 설정 (교무실 › 키오스크 › 학생출석 › [태블릿 설정]) · 아직 없으면 처음 모습 */
+  function optOf(o) { o = o || {}; return { hide: o.hide || [], mark: o.mark !== false, snap: o.snap === 3 || o.snap === 5 ? o.snap : 2, msg: String(o.msg || '') }; }
+  /** 화면에 '지각'이라고 보일까요 (선생님이 끄면 태블릿에는 출석으로만 · 지각 사유를 적는 것은 그대로) */
+  function showLate(a) { return S.opt.mark && isLate(a); }
   function isLate(a) { return !!S.lateAt && !!a && String(a.time) >= S.lateAt + ':00'; }
   function isDone(no) { for (var i = 0; i < S.att.length; i++) if (S.att[i].no === no) return S.att[i]; return null; }
   function drawMain() {
@@ -284,17 +298,18 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
     app.appendChild(h('div', { class: 'shell' },
       h('div', { class: 'top' }, h('div', { class: 'left' }, h('span', { class: 'badge', text: S.cls ? S.cls.name : '' }), date, clock), h('div', null, pill, dot)),
       h('div', { class: 'hero' },
-        h('button', { class: 'hbtn in', onclick: openCheckin }, h('span', { class: 'ic', text: '📸' }), h('span', null, h('div', { class: 'tt', text: '출석' }), h('div', { class: 'ds', text: '이름을 누르면 2초 뒤 사진을 찍어요' }))),
+        h('button', { class: 'hbtn in', onclick: openCheckin }, h('span', { class: 'ic', text: '📸' }), h('span', null, h('div', { class: 'tt', text: '출석' }), h('div', { class: 'ds', id: 'inds', text: '이름을 누르면 ' + S.opt.snap + '초 뒤 사진을 찍어요' }))),
         h('button', { class: 'hbtn out', id: 'leave', onclick: openLeave }, h('span', { class: 'ic', text: '🚪' }), h('span', null, h('div', { class: 'tt fit', text: '조퇴·외출·결과' }), h('div', { class: 'ds', id: 'leaveds', text: '조퇴\u2060·\u2060외출\u2060·\u2060결과를 신청합니다.' }))),
         h('button', { class: 'hbtn health', id: 'health', onclick: function () { openLeave(true); } }, h('span', { class: 'ic', text: '🩺' }), h('span', null, h('div', { class: 'tt', text: '보건실 이용' }), h('div', { class: 'ds', id: 'healthds', text: '보건실에 갈 때 여기서 알려요' }))),
         h('button', { class: 'hbtn call', id: 'call', onclick: function () { if (S.calls.length) openCalls(); else toast('지금은 호출이 없어요'); } }, h('span', { class: 'ic', text: '📣' }), h('span', null, h('div', { class: 'tt', text: '호출' }), h('div', { class: 'ds', id: 'callds', text: '지금은 호출이 없어요' })))),
+      h('div', { class: 'say', id: 'say', hidden: 'hidden' }),
       h('div', { class: 'board', id: 'board' }),
       h('div', { class: 'card donecard' }, h('h2', { text: '오늘 출석한 친구' }), list)));
     paint();
   }
   function paint() {
     var pill = $('pill'), dot = $('dot'), list = $('done'); if (!pill) return;
-    var lateN = S.att.filter(isLate).length;
+    var lateN = S.att.filter(showLate).length, say = $('say'); say.hidden = !S.opt.msg; say.textContent = S.opt.msg ? '💬 ' + S.opt.msg : ''; $('inds').textContent = '이름을 누르면 ' + S.opt.snap + '초 뒤 사진을 찍어요';
     pill.textContent = '출석 ' + (S.att.length - lateN) + (lateN ? ' · 지각 ' + lateN : '') + ' / ' + S.students.length + '명';
     dot.className = 'dot' + (S.link === 'ok' ? ' ok' : S.link === 'bad' ? ' bad' : '');
     [['leaveds', false, '조퇴\u2060·\u2060외출\u2060·\u2060결과를 신청합니다.'], ['healthds', true, '보건실에 갈 때 여기서 알려요']].forEach(function (k) {   // 칸마다 오늘 신청 건수 (조퇴·외출·결과 칸과 보건실 이용 칸은 따로 세요)
@@ -307,7 +322,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
     list.textContent = '';
     if (!S.att.length) { list.appendChild(h('span', { class: 'muted', text: '아직 없어요. 첫 번째로 출석해 보세요!' })); paintBoard(); return; }
     paintBoard();
-    S.att.forEach(function (a) { var s = S.students.filter(function (x) { return x.no === a.no; })[0]; list.appendChild(h('span', { class: 'chip' + (isLate(a) ? ' late' : ''), text: a.order + ' · ' + a.no + '번 ' + (s ? s.name : '') + (isLate(a) ? ' · 지각' : '') })); });
+    S.att.forEach(function (a) { var s = S.students.filter(function (x) { return x.no === a.no; })[0]; list.appendChild(h('span', { class: 'chip' + (showLate(a) ? ' late' : ''), text: a.order + ' · ' + a.no + '번 ' + (s ? s.name : '') + (showLate(a) ? ' · 지각' : '') })); });
   }
   /** 정보판: 시간표 · 급식 · 학급 공지 · 학년 공지 · 학사일정 · 소식 · 칭찬합니다 (못 읽은 칸은 '불러오지 못했어요') */
   function card(cls, title, small, data, empty, each) {
@@ -356,6 +371,18 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
     el.appendChild(card('half trim', '💜 칭찬합니다', '', B.praise, '아직 칭찬 글이 없어요', function (x) {
       return h('div', { class: 'row' }, h('span', { class: 'tag p', text: x.to }), h('span', { class: 'txt', text: x.text }), h('span', { class: 'sub', text: x.by }));
     }));
+    layout(el);
+  }
+  /** 선생님이 숨긴 칸을 빼고, 남은 칸이 빈자리 없이 넓어지게 자리를 나눠요 (숨긴 칸이 없으면 처음 모습 그대로) */
+  function layout(el) {
+    var K = ['tt', 'meal', 'cnotice', 'gnotice', 'week', 'news', 'praise'], C = [].slice.call(el.children), hid = S.opt.hide;
+    el.classList.toggle('cut', !!hid.length && C.length === K.length); if (!el.classList.contains('cut')) return;
+    var top = [], low = [], wk = 0;
+    C.forEach(function (c, i) { if (hid.indexOf(K[i]) >= 0) { el.removeChild(c); return; } if (i < 4) top.push(c); else if (i === 4) wk = 1; else low.push(c); });
+    top.forEach(function (c, i) { c.classList.add('sp'); c.style.setProperty('--P', top.length % 2 && i === top.length - 1 ? 2 : 1); c.style.setProperty('--L', 12 / top.length); });
+    low.forEach(function (c) { c.classList.add('sp'); c.style.setProperty('--P', 2 / low.length); c.style.setProperty('--L', 12 / low.length); });
+    var rows = function (n) { var a = []; for (var i = 0; i < n + wk; i++) a.push('auto'); if (low.length) a.push('minmax(0,1fr)'); return a.join(' '); };
+    el.style.setProperty('--RP', rows(Math.ceil(top.length / 2))); el.style.setProperty('--RL', rows(top.length ? 1 : 0));
   }
   /** 학사일정을 다른 주로 넘긴 뒤 2분 동안 아무도 안 만지면 이번 주로 돌아와요 */
   function weekIdle() { clearTimeout(S.wkT); if (S.wk) S.wkT = setTimeout(function () { S.wk = 0; paintBoard(); }, 120000); }
@@ -387,7 +414,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
   function refresh() {
     return call({ a: 'state' }).then(function (x) {
       if (!x.ok) { if (!x.auth) { S.link = 'bad'; paint(); } return x; }
-      S.cls = x.cls; S.students = x.students || []; S.att = x.att || []; S.lateAt = x.lateAt || ''; S.sub = !!x.sub; S.bells = x.bells || null; S.today = x.today; S.board = x.board || null; S.calls = x.calls || []; S.leaves = x.leaves || []; S.pin = x.pin; S.link = 'ok'; noteTake(x.notes || []);
+      S.cls = x.cls; S.students = x.students || []; S.att = x.att || []; S.lateAt = x.lateAt || ''; S.sub = !!x.sub; S.bells = x.bells || null; S.opt = optOf(x.opt); S.today = x.today; S.board = x.board || null; S.calls = x.calls || []; S.leaves = x.leaves || []; S.pin = x.pin; S.link = 'ok'; noteTake(x.notes || []);
       return x;
     });
   }
@@ -554,7 +581,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
     S.students.forEach(function (s) {
       var d = isDone(s.no);
       grid.appendChild(h('button', { class: 'tile' + (d ? ' done' : ''), onclick: function () { if (needWhy(d)) { lateWhy(s, d); return; } if (d) { toast(s.no + '번 ' + s.name + ' · ' + d.time + ' 에 이미 출석했어요 (' + d.order + '번째)'); return; } shoot(s); } },
-        h('span', { class: 'n', text: s.no + '번' }), h('span', { class: 'nm fit', text: s.name }), h('span', { class: 'st' + (isLate(d) ? ' wait' : ''), text: d ? (needWhy(d) ? '✏️ 사유 적기' : (isLate(d) ? '지각 ' : '✓ ') + d.time.slice(0, 5)) : '' })));
+        h('span', { class: 'n', text: s.no + '번' }), h('span', { class: 'nm fit', text: s.name }), h('span', { class: 'st' + (showLate(d) || needWhy(d) ? ' wait' : ''), text: d ? (needWhy(d) ? '✏️ 사유 적기' : (showLate(d) ? '지각 ' : '✓ ') + d.time.slice(0, 5)) : '' })));
     });
     if (S.lateAt) body.appendChild(h('p', { class: 'muted latenote', text: S.lateAt + ' 부터 누르면 지각으로 적혀요.' + (S.att.some(needWhy) ? ' 사유를 못 적었으면 내 이름을 다시 눌러 주세요.' : '') }));
     body.appendChild(grid); fitAll();
@@ -564,7 +591,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
     openModal('📸 ' + s.no + '번 ' + s.name);
     snap(function (url) { review(s, pressed, url); });
   }
-  /** 카메라 켜고 2초 뒤 한 장 → got(사진) · 안 되면 fail(단추 자리, 글 자리) */
+  /** 카메라 켜고 2초(선생님이 정하면 3초 · 5초) 뒤 한 장 → got(사진) · 안 되면 fail(단추 자리, 글 자리) */
   function snap(got, fail) {
     var body = $('mbody'), cam = h('div', { class: 'cam', text: '카메라를 켜는 중…' }), msg = h('div', { class: 'msg' }), acts = h('div', { class: 'acts' });
     body.appendChild(h('p', { class: 'who', text: '화면을 보고 가만히 있어요' })); body.appendChild(cam); body.appendChild(acts); body.appendChild(msg);
@@ -574,10 +601,10 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
       if (!$('modal').classList.contains('open')) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
       stream = st;
       var v = h('video', { playsinline: '', autoplay: '' }); v.muted = true; v.srcObject = st;
-      var cnt = h('div', { class: 'count', text: '2' });
+      var cnt = h('div', { class: 'count', text: String(S.opt.snap) });
       cam.textContent = ''; cam.appendChild(v); cam.appendChild(cnt);
       v.onloadedmetadata = function () {
-        v.play(); var n = 2;
+        v.play(); var n = S.opt.snap;
         closeModal.c = setInterval(function () {
           n--; if (n > 0) { cnt.textContent = String(n); return; }
           clearInterval(closeModal.c);
