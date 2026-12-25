@@ -143,7 +143,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
 /* 조퇴 · 외출 · 결과 신청 */
 .lvq{font-weight:800;font-size:1.05rem;margin:14px 0 8px}
 .lvq:first-child{margin-top:0}
-.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}.whyg .opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.whyg .opt{padding:0 6px}@media(max-width:600px){.whyg .opts{grid-template-columns:repeat(2,minmax(0,1fr))}.whyg .opt:last-child:nth-child(odd){grid-column:1/-1}}
 .opt{min-height:50px;padding:0 16px;border-radius:12px;border:2px solid #dfd9cc;background:#fcfbf8;font-size:1.05rem;font-weight:800;color:#2b3544;white-space:nowrap}
 .opt.on{background:#1f6b4e;border-color:#1f6b4e;color:#fff}
 .lvin{width:100%;min-height:52px;margin-top:8px;border:2px solid #dfd9cc;border-radius:12px;padding:0 14px;font:inherit;font-size:1.05rem}
@@ -609,7 +609,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
   }
   /* ───────── 조퇴 · 외출 · 결과 신청 (지각 사유는 출석할 때 적어요 → lateWhy) ───────── */
   var LV_AFTER = ['지금', '1교시 후', '2교시 후', '3교시 후', '4교시 후', '점심시간', '5교시 후', '6교시 후'], LV_BACK = ['2교시 전', '3교시 전', '4교시 전', '점심시간', '5교시 전', '6교시 전', '7교시 전'];
-  var LV_PER = ['1교시', '2교시', '3교시', '4교시', '5교시', '6교시', '7교시'], LV_WHY = ['병원진료', '가정 일', '대회 · 행사', '기타'], LV_HEALTH = '보건실 이용';   // 보건실 이용은 첫 화면에 따로 있는 칸에서 알려요 (담임 · 보건 선생님이 함께 받아요)
+  var LV_PER = ['1교시', '2교시', '3교시', '4교시', '5교시', '6교시', '7교시'], LV_WHY = ['병원진료', '은행업무', '공공요금납부', '학습과제물', '학습준비물', '개인용품구입', '기타'], LV_HEALTH = '보건실 이용';   // 보건실 이용은 첫 화면에 따로 있는 칸에서 알려요 (담임 · 보건 선생님이 함께 받아요)
   function lvOf(no, health) { return (S.leaves || []).filter(function (x) { return x.no === no && (health === undefined || (x.kind === LV_HEALTH) === !!health); }); }
   function lvWord(x) { return x.status === '대기' ? '기다리는 중' : x.status; }
   function lvCls(x) { return x.status === '대기' ? '' : (x.status === '반려' || x.status === '재시도 요청' ? ' no' : ' ok'); }
@@ -649,7 +649,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
       if (F.kind === '외출') { body.appendChild(h('div', { class: 'lvq', text: '③ 언제 돌아오나요?' })); body.appendChild(opts(LV_BACK, 'back')); }
       if (F.kind) {
         body.appendChild(h('div', { class: 'lvq', text: (F.kind === '외출' ? '④ ' : '③ ') + (health ? '어디가 불편한지 적어요' : '사유를 골라요') }));
-        if (!health) { body.appendChild(opts(LV_WHY, 'why')); body.appendChild(h('div', { class: 'lvq', text: (F.kind === '외출' ? '⑤ ' : '④ ') + '사유를 자세히 적어요' })); }
+        if (!health) { body.appendChild(h('div', { class: 'whyg' }, opts(LV_WHY, 'why'))); body.appendChild(h('div', { class: 'lvq', text: (F.kind === '외출' ? '⑤ ' : '④ ') + '사유를 자세히 적어요' })); }
         var inp = h('input', { class: 'lvin', type: 'text', maxlength: '30', placeholder: health ? '예) 왼쪽 무릎이 찢어졌어요 (최소 7자 이상, 최대 30자까지)' : '예) 치과 예약이 있어요 (최소 7자 이상, 최대 30자까지)', 'aria-label': '사유 자세히', value: F.text });
         var send = h('button', { class: 'btn', style: 'width:100%;margin-top:14px', disabled: ready() && !busy ? null : 'disabled', text: busy ? '보내는 중…' : health ? '담임 · 보건 선생님께 보내기' : '담임 선생님께 보내기', onclick: function () {
           if (busy || !ready()) return; busy = true; note = ''; draw();
