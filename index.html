@@ -168,6 +168,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
 .chip.late{background:#fff1e0;color:#8a5200}.result .big.late{color:#b45309}.latenote{margin:0 0 10px;text-align:center;text-wrap:balance}
 .result.late{background:#fff8ee;border-color:#f0cf9d;padding:16px 20px}.result.late .big{font-size:2.3rem;margin:4px 0}.whybox{max-width:520px;margin:18px auto 0}.whybox .opt{padding:0 12px}.whybox .lvin{margin-top:0}.backbtn{margin:0 0 12px;padding:9px 14px;border:1px solid #cfd6df;border-radius:10px;background:#fff;font-weight:800;color:#465061}
 .whyhint{margin:10px 0 0;font-size:.95rem;text-align:center;text-wrap:balance}
+.tile.pre{background:#f4f2ec;border-style:dashed;color:#6b7585}.tile.pre .st{color:#7a6f5a}.result.need{background:#fff8e8;border-color:#f0c566}.result.need .big{font-size:2.2rem;color:#9a5b00;text-wrap:balance}.result .muted{text-wrap:balance}.goon{display:block;width:100%;max-width:520px;margin:14px auto 0}
 .tile .st.wait{color:#9a6500}.tile .st.no{color:#b3261e}
 /* 학생 호출 */
 .cl{background:#f6f2fc;border:2px solid #cbb9ea;border-radius:20px;padding:26px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px}
@@ -622,7 +623,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
   /** [닫기] 막기: 단추와 사유를 모두 하기 전에는 닫을 수 없는 화면에서 켜요. 새 화면을 열거나 다 끝나면 저절로 풀려요 */
   function lockClose(on) { $('mclose').disabled = !!on; }
   function openModal(title) { lockClose(false); CL.on = NT.on = false; clearTimeout(closeModal.t); clearInterval(closeModal.c); $('mtitle').textContent = title; $('mbody').textContent = ''; $('modal').className = 'back open'; }
-  function closeModal() { lockClose(false); if (CL.on) CL.hush = Date.now() + 60000; if (NT.on) NT.hush = Date.now() + 60000; CL.on = NT.on = false; stopCam(); clearTimeout(closeModal.t); clearInterval(closeModal.c); $('modal').className = 'back'; paint(); }
+  function closeModal() { S.go = null; lockClose(false); if (CL.on) CL.hush = Date.now() + 60000; if (NT.on) NT.hush = Date.now() + 60000; CL.on = NT.on = false; stopCam(); clearTimeout(closeModal.t); clearInterval(closeModal.c); $('modal').className = 'back'; paint(); }
   function stopCam() { if (stream) { try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} } stream = null; }
   function openCheckin() {
     openModal('📸 출석 확인 · 내 이름을 눌러요');
@@ -701,12 +702,29 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
     if (wait && S.pin !== undefined) body.appendChild(h('div', { class: 'tbar' }, h('b', { text: '선생님을 기다리는 신청 ' + wait + '건' }), h('button', { class: 'btn', type: 'button', onclick: function () { pinPad(); } }, '🔑 ' + hrName() + ' 승인')));
     S.students.forEach(function (s) {
       var mine = lvOf(s.no, health), last = mine[mine.length - 1];
-      grid.appendChild(h('button', { class: 'tile', onclick: function () { leaveForm(s, health); } },
-        h('span', { class: 'n', text: s.no + '번' }), h('span', { class: 'nm fit', text: s.name }), h('span', { class: 'st' + (last ? (last.status === '대기' ? ' wait' : last.status === '반려' || last.status === '재시도 요청' ? ' no' : '') : ''), text: last ? (health ? '' : last.kind + ' ') + lvWord(last) : '' })));
+      var pre = !last && !isDone(s.no);   // 아직 출석 안 한 친구
+      grid.appendChild(h('button', { class: 'tile' + (pre ? ' pre' : ''), onclick: function () { leaveForm(s, health); } },
+        h('span', { class: 'n', text: s.no + '번' }), h('span', { class: 'nm fit', text: s.name }), h('span', { class: 'st' + (last ? (last.status === '대기' ? ' wait' : last.status === '반려' || last.status === '재시도 요청' ? ' no' : '') : ''), text: last ? (health ? '' : last.kind + ' ') + lvWord(last) : pre ? '출석 전' : '' })));
     });
     body.appendChild(grid); fitAll();
   }
+  /* 출석을 안 했으면 신청 대신 이 화면이 나와요 (서버 Leave.gs 도 막아요). [출석하러 가기]로 출석하면 끝 화면에서 바로 이어서 신청할 수 있어요 */
+  function leaveNeed(s, health, kind) {
+    openModal((health ? '🩺 ' : '🚪 ') + s.no + '번 ' + s.name);
+    var body = $('mbody'), here = h('div', { class: 'result need' }, h('div', { text: s.no + '번 ' + s.name }), h('div', { class: 'big', text: '출석을 먼저 해 주세요' }),
+      h('div', { class: 'muted', text: '오늘 출석한 친구만 ' + (health ? '보건실 이용을' : '조퇴·외출·결과를') + ' 신청할 수 있어요.' }), h('div', { class: 'muted', text: health ? '많이 아프면 기다리지 말고 선생님께 바로 말씀드려요.' : '카메라가 안 되면 선생님께 말씀드려요.' }));
+    body.appendChild(here);
+    body.appendChild(h('div', { class: 'acts' }, h('button', { class: 'btn line', type: 'button', onclick: function () { openLeave(!!health); } }, '← 이름 고르기'), h('button', { class: 'btn', type: 'button', onclick: function () { S.go = { no: s.no, health: !!health, kind: kind || '' }; shoot(s); } }, '📸 출석하러 가기')));
+    closeModal.t = setTimeout(closeModal, 30000);
+    refresh().then(function () { if (here.isConnected && isDone(s.no)) leaveForm(s, health, kind); });   // 다른 태블릿에서 방금 출석했으면 바로 신청으로
+  }
+  /** 출석 끝 화면에 붙이는 [이어서 신청하기] (신청하려다 출석하러 온 때만) */
+  function goOn(s) {
+    var g = S.go; if (!g || g.no !== s.no) return null;
+    return h('button', { class: 'btn goon', type: 'button', onclick: function () { S.go = null; leaveForm(s, g.health, g.kind); } }, g.health ? '🩺 이어서 보건실 이용 신청하기' : '🚪 이어서 신청하기');
+  }
   function leaveForm(s, health, kind) {   // kind = 재시도 요청에서 왔을 때 미리 골라 둘 종류
+    if (!isDone(s.no) && !lvOf(s.no, health).length) { leaveNeed(s, health, kind); return; }
     openModal((health ? '🩺 ' : '🚪 ') + s.no + '번 ' + s.name);
     var body = $('mbody'), F = { kind: health ? LV_HEALTH : ['조퇴', '외출', '결과'].indexOf(kind) >= 0 ? kind : '', when: '', back: '', why: health ? LV_HEALTH : '', text: '' }, busy = false, note = '';
     function opts(list, key, after) { return h('div', { class: 'opts' }, list.map(function (v) { return h('button', { class: 'opt' + (F[key] === v ? ' on' : ''), type: 'button', onclick: function () { F[key] = v; if (after) after(); note = ''; draw(); } }, v); })); }
@@ -734,6 +752,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
           if (busy || !ready()) return; busy = true; note = ''; draw();
           call({ a: 'leave', no: s.no, kind: F.kind, when: F.when, back: F.back, reason: F.why + (F.text.trim() ? ': ' + F.text.trim() : '') }).then(function (r) {
             busy = false; if (!S.token) return;
+            if (r.need === 'att') { refresh().then(function () { if ($('modal').classList.contains('open')) leaveNeed(s, health, F.kind); }); return; }
             if (!r.ok) { note = r.error || '보내지 못했어요.'; draw(); return; }
             refresh().then(function () { if (!$('modal').classList.contains('open')) return; lockClose(false); body.textContent = ''; $('mtitle').textContent = '보냈어요';
               body.appendChild(h('div', { class: 'result' }, h('div', { text: s.no + '번 ' + s.name }), h('div', { class: 'big', text: F.kind + ' 신청을 보냈어요' }), h('div', { class: 'muted', text: (health ? hrName() + '과 보건 선생님께 갔어요. 한 분이 확인하면' : hrName() + '이 확인하면') + ' 이 화면에 크게 알려 줘요' }),
@@ -847,7 +866,8 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
         if (!$('modal').classList.contains('open')) return;
         lockClose(false); body.textContent = ''; $('mtitle').textContent = '사유를 보냈어요';
         body.appendChild(h('div', { class: 'result' }, h('div', { text: s.no + '번 ' + s.name }), h('div', { class: 'big', text: r.dup ? '이미 적었어요' : '확인했어요' }), h('div', { class: 'muted', text: '선생님만 볼 수 있어요. 이제 교실에서 준비해요' })));
-        clearTimeout(closeModal.t); closeModal.t = setTimeout(closeModal, 3000);
+        var on = goOn(s); if (on) body.appendChild(on);
+        clearTimeout(closeModal.t); closeModal.t = setTimeout(closeModal, on ? 20000 : 3000);
       });
     } });
     body.appendChild(h('div', { class: 'result late' }, h('div', { text: s.no + '번 ' + s.name }), h('div', { class: 'big late', text: '지각입니다' }), h('div', { class: 'muted', text: String(x.time || '').slice(0, 5) + ' 출석 · ' + (x.lateAt || S.lateAt) + ' 부터는 지각이에요' })));
@@ -859,7 +879,8 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
     var body = $('mbody'); body.textContent = ''; $('mtitle').textContent = '출석 완료';
     body.appendChild(h('div', { class: 'result' }, h('div', { text: s.no + '번 ' + s.name }),
       h('div', { class: 'big', text: x.dup ? '이미 출석했어요' : '오늘 ' + x.order + '번째 출석!' }), h('div', { class: 'muted', text: (x.time || '') + (x.dup ? ' 에 출석한 기록이 있어요' : ' · 좋은 하루 보내요') })));
-    closeModal.t = setTimeout(closeModal, 3000);
+    var on = goOn(s); if (on) body.appendChild(on);
+    clearTimeout(closeModal.t); closeModal.t = setTimeout(closeModal, on ? 20000 : 3000);
   }
 
   /** 세로 고정: 손가락으로 쓰는 기기(태블릿 · 휴대폰)만. 컴퓨터는 그대로 둬요. 앱으로 열었으면 세로로 잠그고, 잠기지 않으면 돌려 달라고 알려요 */
