@@ -386,7 +386,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
   function refresh() {
     return call({ a: 'state' }).then(function (x) {
       if (!x.ok) { if (!x.auth) { S.link = 'bad'; paint(); } return x; }
-      S.cls = x.cls; S.students = x.students || []; S.att = x.att || []; S.lateAt = x.lateAt || ''; S.bells = x.bells || null; S.today = x.today; S.board = x.board || null; S.calls = x.calls || []; S.leaves = x.leaves || []; S.pin = x.pin; S.link = 'ok'; noteTake(x.notes || []);
+      S.cls = x.cls; S.students = x.students || []; S.att = x.att || []; S.lateAt = x.lateAt || ''; S.sub = !!x.sub; S.bells = x.bells || null; S.today = x.today; S.board = x.board || null; S.calls = x.calls || []; S.leaves = x.leaves || []; S.pin = x.pin; S.link = 'ok'; noteTake(x.notes || []);
       return x;
     });
   }
@@ -620,7 +620,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
     var body = $('mbody'), grid = h('div', { class: 'grid' });
     if (!S.students.length) { body.appendChild(h('p', { class: 'msg', text: '이 반 학생 명단이 비어 있어요. 담임 선생님께 알려 주세요.' })); return; }
     var wait = (S.leaves || []).filter(function (x) { return x.status === '대기'; }).length;   // 두 칸(조퇴 · 보건실)의 기다리는 신청을 한 번에 처리해요
-    if (wait && S.pin !== undefined) body.appendChild(h('div', { class: 'tbar' }, h('b', { text: '선생님을 기다리는 신청 ' + wait + '건' }), h('button', { class: 'btn', type: 'button', onclick: function () { pinPad(); } }, '🔑 담임 선생님 승인')));
+    if (wait && S.pin !== undefined) body.appendChild(h('div', { class: 'tbar' }, h('b', { text: '선생님을 기다리는 신청 ' + wait + '건' }), h('button', { class: 'btn', type: 'button', onclick: function () { pinPad(); } }, '🔑 ' + hrName() + ' 승인')));
     S.students.forEach(function (s) {
       var mine = lvOf(s.no, health), last = mine[mine.length - 1];
       grid.appendChild(h('button', { class: 'tile', onclick: function () { leaveForm(s, health); } },
@@ -651,14 +651,14 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
         body.appendChild(h('div', { class: 'lvq', text: (F.kind === '외출' ? '④ ' : '③ ') + (health ? '어디가 불편한지 적어요' : '사유를 골라요') }));
         if (!health) { body.appendChild(h('div', { class: 'whyg' }, opts(LV_WHY, 'why'))); body.appendChild(h('div', { class: 'lvq', text: (F.kind === '외출' ? '⑤ ' : '④ ') + '사유를 자세히 적어요' })); }
         var inp = h('input', { class: 'lvin', type: 'text', maxlength: '30', placeholder: health ? '예) 왼쪽 무릎이 찢어졌어요 (최소 7자 이상, 최대 30자까지)' : '예) 치과 예약이 있어요 (최소 7자 이상, 최대 30자까지)', 'aria-label': '사유 자세히', value: F.text });
-        var send = h('button', { class: 'btn', style: 'width:100%;margin-top:14px', disabled: ready() && !busy ? null : 'disabled', text: busy ? '보내는 중…' : health ? '담임 · 보건 선생님께 보내기' : '담임 선생님께 보내기', onclick: function () {
+        var send = h('button', { class: 'btn', style: 'width:100%;margin-top:14px', disabled: ready() && !busy ? null : 'disabled', text: busy ? '보내는 중…' : health ? (S.sub ? '부담임' : '담임') + ' · 보건 선생님께 보내기' : hrName() + '께 보내기', onclick: function () {
           if (busy || !ready()) return; busy = true; note = ''; draw();
           call({ a: 'leave', no: s.no, kind: F.kind, when: F.when, back: F.back, reason: F.why + (F.text.trim() ? ': ' + F.text.trim() : '') }).then(function (r) {
             busy = false; if (!S.token) return;
             if (!r.ok) { note = r.error || '보내지 못했어요.'; draw(); return; }
             refresh().then(function () { if (!$('modal').classList.contains('open')) return; lockClose(false); body.textContent = ''; $('mtitle').textContent = '보냈어요';
-              body.appendChild(h('div', { class: 'result' }, h('div', { text: s.no + '번 ' + s.name }), h('div', { class: 'big', text: F.kind + ' 신청을 보냈어요' }), h('div', { class: 'muted', text: (health ? '담임 선생님과 보건 선생님께 갔어요. 한 분이 확인하면' : '담임 선생님이 확인하면') + ' 이 화면에 크게 알려 줘요' }),
-                S.pin ? h('button', { class: 'btn pinbtn', type: 'button', onclick: function () { pinPad(); } }, '🔑 담임 선생님 바로 승인') : null));
+              body.appendChild(h('div', { class: 'result' }, h('div', { text: s.no + '번 ' + s.name }), h('div', { class: 'big', text: F.kind + ' 신청을 보냈어요' }), h('div', { class: 'muted', text: (health ? hrName() + '과 보건 선생님께 갔어요. 한 분이 확인하면' : hrName() + '이 확인하면') + ' 이 화면에 크게 알려 줘요' }),
+                S.pin ? h('button', { class: 'btn pinbtn', type: 'button', onclick: function () { pinPad(); } }, '🔑 ' + hrName() + ' 바로 승인') : null));
               clearTimeout(closeModal.t); closeModal.t = setTimeout(closeModal, S.pin ? 8000 : 4000); });
           });
         } });
@@ -672,10 +672,11 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
   /* ───────── 담임 선생님이 여기서 바로 승인 (승인 핀번호 6자리) ─────────
    *  번호는 온라인 교무실에서 담임 선생님이 정해요 (태블릿을 잠그는 '잠금 핀번호'와 다른 번호). 맞는지는 서버가 보고, 5번 틀리면 10분 잠겨요.
    *  번호와 표(3분짜리)는 이 화면이 열려 있는 동안만 들고 있고 어디에도 저장하지 않아요. 1분 동안 아무것도 안 누르면 닫혀요. */
+  function hrName() { return S.sub ? '부담임 선생님' : '담임 선생님'; }   // 담임 부재 기간에는 부담임 선생님이 받아요 (서버 state 의 sub)
   function pinIdle() { clearTimeout(closeModal.t); closeModal.t = setTimeout(pinEnd, 60000); }
   function pinEnd() { closeModal(); refresh().then(function () { paint(); callShow(); }); }
   function pinPad(note) {
-    openModal('🔑 담임 선생님 승인'); pinIdle();
+    openModal('🔑 ' + hrName() + ' 승인'); pinIdle();
     var body = $('mbody');
     if (!S.pin) {
       body.appendChild(h('div', { class: 'result' }, h('div', { class: 'big', style: 'font-size:1.7rem;text-wrap:balance', text: '승인 핀번호를 아직 정하지 않았어요' }), h('div', { class: 'muted', style: 'text-wrap:balance', text: '담임 선생님이 온라인 교무실의 키오스크 › 학생출석 › 조퇴·외출·결과에서 정하면 여기서 바로 승인할 수 있어요.' })));
@@ -696,12 +697,12 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
     body.appendChild(h('p', { class: 'who', text: '승인 핀번호 6자리를 넣어 주세요' })); body.appendChild(dots); body.appendChild(msg);
     body.appendChild(h('div', { class: 'pad' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(function (n) { return key(n, function () { if (v.length < 6) v += n; }); }),
       key('모두 지움', function () { v = ''; }, ' del'), key('0', function () { if (v.length < 6) v += '0'; }), key('지움', function () { v = v.slice(0, -1); }, ' del')));
-    body.appendChild(h('p', { class: 'muted ch', text: '담임 선생님만 쓰는 곳이에요. 학생이 보지 않게 가리고 눌러 주세요.' }));
+    body.appendChild(h('p', { class: 'muted ch', text: hrName() + '만 쓰는 곳이에요. 학생이 보지 않게 가리고 눌러 주세요.' }));
     draw();
   }
   function pinWhen(x) { return x.when + (x.back ? ' → ' + x.back + ' 돌아옴' : ''); }
   function pinList(P, note) {
-    openModal(P.list.length ? '🔑 기다리는 신청 ' + P.list.length + '건' : '🔑 담임 선생님 승인'); pinIdle();
+    openModal(P.list.length ? '🔑 기다리는 신청 ' + P.list.length + '건' : '🔑 ' + hrName() + ' 승인'); pinIdle();
     var body = $('mbody');
     if (note) body.appendChild(h('p', { class: 'msg' + (note.bad ? ' bad' : ''), style: 'margin:0 0 12px', role: 'status', text: note.text }));
     if (!P.list.length) body.appendChild(h('div', { class: 'result' }, h('div', { class: 'big', style: 'font-size:1.9rem', text: '모두 처리했어요' }), h('div', { class: 'muted', text: '[끝내기]를 누르면 학생에게 답이 크게 떠요' })));
