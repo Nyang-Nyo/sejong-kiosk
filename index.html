@@ -157,11 +157,11 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
   .trim .row{flex-wrap:wrap;row-gap:2px}.trim .txt{order:3;flex:1 1 100%}.trim .sub{margin-left:auto}
 }
 @media (min-width:621px){
-  .tight .board .two{grid-template-columns:repeat(2,minmax(0,1fr))}.tight .xb b{-webkit-line-clamp:1}.tight .hero .ds,.tight .hero .hbtn:not(.in) .ds{margin-top:0;font-size:max(.8rem,10px);line-height:1.25}.tight .hbtn,.tight .hbtn.in{padding-top:.4rem;padding-bottom:.4rem}.tight .hbtn .ic,.tight .hbtn.in .ic{width:2.4rem;height:2.4rem}.tight .xb,.tight .backbar{padding-top:.25rem;padding-bottom:.25rem}.tight .xb .ic{width:2rem;height:2rem}.tight .xb i,.tight .backbar i{padding-top:4px;padding-bottom:4px}.tight .top{padding-top:.25rem;padding-bottom:.25rem}
+  .tight .board .two{grid-template-columns:repeat(2,minmax(0,1fr))}.tight .xb b{-webkit-line-clamp:1}.tight .hero .ds,.tight .hero .hbtn:not(.in) .ds{margin-top:.1rem;font-size:max(.9rem,11px);line-height:1.3}.tight .hero .hbtn.in .ds{font-size:max(1rem,11px)}.tight .hbtn,.tight .hbtn.in{padding-top:.4rem;padding-bottom:.4rem}.tight .hbtn .ic,.tight .hbtn.in .ic{width:2.4rem;height:2.4rem}.tight .xb,.tight .backbar{padding-top:.25rem;padding-bottom:.25rem}.tight .xb .ic{width:2rem;height:2rem}.tight .xb i,.tight .backbar i{padding-top:4px;padding-bottom:4px}.tight .top{padding-top:.25rem;padding-bottom:.25rem}
 }
 @media (min-width:621px){
   /* 칸 크기 고정: 내용이 바뀌어도 크기와 자리가 그대로예요 */
-  .tight .hero .hbtn{height:5.7rem;min-height:0;padding-top:.3rem;padding-bottom:.3rem}
+  .tight .hero .hbtn{height:5.9rem;min-height:0;padding-top:.3rem;padding-bottom:.3rem}
   .board .card:not(.wide):not(.trim){display:flex;flex-direction:column}.board .card:not(.wide):not(.trim) h2{flex:none}
   .board .card:not(.wide):not(.trim) .row,.board .card:not(.wide):not(.trim) .muted{flex:1 1 0;min-height:0}.board .card .muted{padding-top:.3rem}
   .board .meal .row{max-height:2.9rem;padding-top:0;padding-bottom:0}
@@ -515,6 +515,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
   /** 내용이 칸보다 많을 때: 칸은 그대로 두고 그 칸의 글씨만 조금씩 줄여요 (10px까지) → 그래도 넘치면 공지는 …, 학사일정은 '외 몇 건' */
   function boardFit() {
     var bd = $('board'); if (!bd || window.innerWidth <= 620) return;
+    /* 제목과 설명(큰 단추 · 칸 제목 · 작은 안내 글)은 크기를 건드리지 않아요. 안의 내용만 조절해요 */
     var Q = function (q, b) { return [].slice.call((b || bd).querySelectorAll(q)); }, over = function (e) { return e.scrollHeight > e.clientHeight + 1; };
     var down = function (els, bad, min) { for (var g = 0; g < 40 && bad(); g++) { var hit = false; els.forEach(function (e) { var z = parseFloat(getComputedStyle(e).fontSize); if (z > min) { e.style.fontSize = Math.max(min, z - 0.5) + 'px'; hit = true; } }); if (!hit) return; } };
     Q('.meal').forEach(function (c) { down(Q('.row>b', c), function () { return over(c) || Q('.row', c).some(over); }, 10); });
@@ -536,7 +537,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
     [].forEach.call(document.querySelectorAll('.tag,.pill'), function (e) { e.style.fontSize = ''; for (var z = parseFloat(getComputedStyle(e).fontSize); z > 10 && e.scrollWidth > e.clientWidth; ) { z -= 0.5; e.style.fontSize = z + 'px'; } });   // 말머리 · 출석 수는 통째로 한 줄에
     if (!ruler) { ruler = document.createElement('span'); ruler.style.cssText = 'position:absolute;left:-9999px;top:0;white-space:nowrap;visibility:hidden'; document.body.appendChild(ruler); }
     fitCells();
-    [].forEach.call(document.querySelectorAll('.fit'), function (e) {
+    [].forEach.call(document.querySelectorAll('.fit:not(.tt)'), function (e) {   // 큰 단추 제목은 줄이지 않아요
       e.style.fontSize = '';
       var box = e.classList.contains('it') ? e.parentNode : e, cs = getComputedStyle(e), room = box.clientWidth - 1, size = parseFloat(cs.fontSize);
       if (room <= 0) return;
