@@ -314,7 +314,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
     tick(); timers.push(setInterval(tick, 1000));
     var list = h('div', { id: 'done' });
     app.appendChild(h('div', { class: 'shell' },
-      h('div', { class: 'top' }, h('div', { class: 'left' }, h('span', { class: 'badge', text: S.cls ? S.cls.name : '' }), date, clock), h('div', null, pill, dot)),
+      h('div', { class: 'top' }, h('div', { class: 'left' }, h('button', { class: 'badge', type: 'button', title: '화면 새로고침', onclick: openUp, text: S.cls ? S.cls.name : '' }), date, clock), h('div', null, pill, dot)),
       h('div', { class: 'hero' },
         h('button', { class: 'hbtn in', onclick: openCheckin }, h('span', { class: 'ic', text: '📸' }), h('span', null, h('div', { class: 'tt', text: '출석' }), h('div', { class: 'ds', id: 'inds', text: '이름을 누르면 ' + S.opt.snap + '초 뒤 사진을 찍어요' }))),
         h('button', { class: 'hbtn out', id: 'leave', onclick: openLeave }, h('span', { class: 'ic', text: '🚪' }), h('span', null, h('div', { class: 'tt fit', text: '조퇴·외출·결과' }), h('div', { class: 'ds', id: 'leaveds', text: '조퇴\u2060·\u2060외출\u2060·\u2060결과를 신청합니다.' }))),
@@ -1008,33 +1008,49 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
   window.addEventListener('resize', function () { paint(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && S.token && S.cls) { CL.next = 0; if (!$('modal').classList.contains('open') && !aOpen()) refresh().then(function () { paint(); callTake(S.calls); }); } });
   /* ───────── 자동 새로고침 ─────────
-   *  깃허브에 새 화면이 올라오면 태블릿이 스스로 알아채고 새로고침해요 (껐다 켤 필요 없음). 5분마다 파일이 올라온 때만 가볍게 물어봐요.
-   *  지금 열린 화면이 올라온 때(document.lastModified)보다 새것이면, 2분 동안 아무도 안 눌렀고 창 · 호출 · 답이 하나도 없을 때 바꿔요.
-   *  같은 새 화면은 30분에 한 번만 시도해서 새로고침이 되풀이되지 않아요 */
-  var UP = { at: Date.now(), next: Date.now() + 60000, busy: false, m: 0 }, UKEY = 'sejong_kiosk_up', UME = Date.parse(document.lastModified) || Date.now();
+   *  깃허브에 새 화면이 올라오면 태블릿이 스스로 알아채고 새로고침해요 (껐다 켤 필요 없음). 30초마다 파일이 올라온 때만 가볍게 물어봐요.
+   *  지금 열린 화면이 올라온 때(document.lastModified)보다 새것이면, 열린 창이 없고 10초 동안 아무도 안 눌렀을 때 바꿔요.
+   *  확인 안 누른 답 · 호출이 남아 있어도 바꿔요 (서버에 있어서 새 화면에서 다시 떠요). 받은 것이 아직 옛 화면이면 바꾸지 않고 다음에 다시 봐요.
+   *  같은 새 화면은 3분에 한 번만 시도해서 새로고침이 되풀이되지 않아요. 왼쪽 위 반 이름을 누르면 지금 화면이 최신인지 보고 바로 바꿀 수 있어요 */
+  var UP = { at: Date.now(), next: Date.now() + 5000, busy: 0, m: 0 }, UKEY = 'sejong_kiosk_up', UME = Date.parse(document.lastModified) || Date.now();
   ['pointerdown', 'touchstart', 'keydown', 'input'].forEach(function (ev) { window.addEventListener(ev, function () { UP.at = Date.now(); }, { passive: true, capture: true }); });
-  function upIdle() { return Date.now() - UP.at > 120000 && !$('modal').classList.contains('open') && !aOpen() && !callLive() && !NT.list.length && !BB.busy && !CL.busy; }
+  function upFree() { return !$('modal').classList.contains('open') && !aOpen(); }
+  function upIdle() { return Date.now() - UP.at > (S.token ? 10000 : 120000) && upFree(); }   // 등록 코드를 적는 중이면 2분
+  function upOn() { return UP.busy && Date.now() - UP.busy < 40000; }   // 인터넷이 멈춰 답이 안 와도 40초 뒤에는 다시 물어봐요
+  function upMod(r) { return r.ok ? Date.parse(r.headers.get('last-modified') || '') || 0 : 0; }
+  function upTime(m) { var d = new Date(m); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function upAsk() { return fetch(location.pathname + '?up=' + Date.now(), { method: 'HEAD', cache: 'no-store' }).then(function (r) { var m = upMod(r); if (!m) throw 0; if (m > UME + 1500) UP.m = m; return m; }); }
+  function upSave(m) { try { localStorage.setItem(UKEY, JSON.stringify({ m: m, t: Date.now() })); return true; } catch (e) { return false; } }
+  function upOld() { try { return JSON.parse(localStorage.getItem(UKEY) || 'null'); } catch (e) { return null; } }
+  function upGet() { return fetch(location.href.split('#')[0], { cache: 'reload' }).then(function (r) { if (!r.ok) throw 0; var m = upMod(r); return r.text().then(function (t) { if (!/<\/html>\s*$/.test(t)) throw 0; return m; }); }); }   // 새 화면을 끝까지 받은 것을 보고 나서 바꿔요 (인터넷이 끊긴 때 빈 화면이 안 되게)
   function upGo() {
-    var old = null; try { old = JSON.parse(localStorage.getItem(UKEY) || 'null'); } catch (e) {}
-    if (old && old.m === UP.m && Math.abs(Date.now() - old.t) < 1800000) { UP.m = 0; return; }
-    UP.busy = true;
-    fetch(location.href.split('#')[0], { cache: 'reload' }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (t) {   // 새 화면을 끝까지 받은 것을 보고 나서 바꿔요 (인터넷이 끊긴 때 빈 화면이 안 되게)
-      UP.busy = false; if (!/<\/html>\s*$/.test(t) || !upIdle()) return;
-      try { localStorage.setItem(UKEY, JSON.stringify({ m: UP.m, t: Date.now() })); } catch (e) { UP.m = 0; return; }
-      location.reload();
-    }).catch(function () { UP.busy = false; });
+    var old = upOld(), t0 = Date.now(); if (old && old.m === UP.m && Math.abs(t0 - old.t) < 180000) return;
+    UP.busy = t0;
+    upGet().then(function (m) { UP.busy = 0; if (m <= UME + 1500 || !upIdle() || !upSave(UP.m)) return; location.reload(); }).catch(function () { UP.busy = 0; });
   }
   function upLook() {
-    if (UP.busy) return;
-    if (UP.m) { if (upIdle()) upGo(); return; }
+    if (upOn()) return;
+    if (UP.m && upIdle()) { upGo(); return; }
     if (Date.now() < UP.next) return;
-    UP.busy = true; UP.next = Date.now() + 300000;
-    fetch(location.pathname + '?up=' + Date.now(), { method: 'HEAD', cache: 'no-store' }).then(function (r) {
-      var m = r.ok ? Date.parse(r.headers.get('last-modified') || '') : 0; UP.busy = false;
-      if (m && m > UME + 1500) UP.m = m;
-    }).catch(function () { UP.busy = false; });
+    UP.busy = Date.now(); UP.next = Date.now() + 30000;
+    upAsk().then(function () { UP.busy = 0; if (UP.m) upLook(); }).catch(function () { UP.busy = 0; });
   }
-  setInterval(upLook, 20000);
+  /** 왼쪽 위 반 이름을 누르면: 지금 화면이 최신인지 바로 물어보고 [지금 새로고침] */
+  function openUp() {
+    openModal('🔄 화면 새로고침'); var body = $('mbody');
+    var big = h('div', { class: 'big', text: '확인하는 중…' }), sub = h('div', { class: 'muted', text: '지금 화면: ' + upTime(UME) }), msg = h('div', { class: 'msg bad', role: 'alert' });
+    var go = h('button', { class: 'btn goon', type: 'button', text: '지금 새로고침', onclick: function () {
+      go.disabled = true; go.textContent = '새 화면을 받는 중…'; msg.textContent = '';
+      upGet().then(function (m) { upSave(m); location.reload(); }).catch(function () { go.disabled = false; go.textContent = '지금 새로고침'; msg.textContent = '인터넷이 끊겨서 받지 못했어요. 잠시 뒤 다시 눌러 주세요.'; });
+    } });
+    body.appendChild(h('div', { class: 'result' }, big, sub)); body.appendChild(go); body.appendChild(msg);
+    closeModal.t = setTimeout(closeModal, 30000);
+    upAsk().then(function (m) { var nw = m > UME + 1500; big.textContent = nw ? '새 화면이 있어요' : '최신 화면이에요'; if (nw) sub.textContent = '지금 ' + upTime(UME) + ' → 새 화면 ' + upTime(m); }, function () { big.textContent = '확인하지 못했어요'; sub.textContent = '인터넷 연결을 봐 주세요. 지금 화면: ' + upTime(UME); });
+  }
+  (function () { var o = upOld(); if (o && o.m && !o.said && Date.now() - o.t < 60000 && UME >= o.m - 1500) { try { localStorage.setItem(UKEY, JSON.stringify({ m: o.m, t: o.t, said: 1 })); } catch (e) { return; } toast('🔄 최신 화면이에요 · ' + upTime(UME)); } })();
+  setInterval(upLook, 5000);
+  window.addEventListener('online', function () { UP.next = 0; });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) UP.next = 0; });
   S.token = lsGet();
   if (S.token) start(); else drawRegister('');
 })();
