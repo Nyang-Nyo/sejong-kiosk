@@ -152,11 +152,23 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
   .top{padding:.45rem 1.1rem}
   .board{grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:var(--RL)}.board .card.sp,.board .side.sp{grid-column:span var(--L)}
   .board .two{grid-template-columns:minmax(0,1fr)}
-  .nar .ttx{display:flex}.nar .ttx .sub{font-size:.88rem;flex:none;margin-left:auto}.nar h2 small{flex:0 1 auto;margin-left:0}.nar.meal.many{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;grid-auto-rows:minmax(1.65rem,1fr);grid-template-rows:auto}.nar.meal.many h2{grid-column:1/-1}
+  .nar .ttx{display:flex}.nar .ttx .sub{font-size:.88rem;flex:none;margin-left:auto}.nar h2 small{flex:0 1 auto;margin-left:0}.nar.meal.many{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;grid-auto-rows:minmax(0,1fr);grid-template-rows:auto}.nar.meal.many h2{grid-column:1/-1}
+  .board .card.nar.meal.many:not(.wide):not(.trim){display:grid}
   .trim .row{flex-wrap:wrap;row-gap:2px}.trim .txt{order:3;flex:1 1 100%}.trim .sub{margin-left:auto}
 }
 @media (min-width:621px){
   .tight .board .two{grid-template-columns:repeat(2,minmax(0,1fr))}.tight .xb b{-webkit-line-clamp:1}.tight .hero .ds,.tight .hero .hbtn:not(.in) .ds{margin-top:0;font-size:max(.8rem,10px);line-height:1.25}.tight .hbtn,.tight .hbtn.in{padding-top:.4rem;padding-bottom:.4rem}.tight .hbtn .ic,.tight .hbtn.in .ic{width:2.4rem;height:2.4rem}.tight .xb,.tight .backbar{padding-top:.25rem;padding-bottom:.25rem}.tight .xb .ic{width:2rem;height:2rem}.tight .xb i,.tight .backbar i{padding-top:4px;padding-bottom:4px}.tight .top{padding-top:.25rem;padding-bottom:.25rem}
+}
+@media (min-width:621px){
+  /* 칸 크기 고정: 내용이 바뀌어도 크기와 자리가 그대로예요 */
+  .tight .hero .hbtn{height:5.7rem;min-height:0;padding-top:.3rem;padding-bottom:.3rem}
+  .board .card:not(.wide):not(.trim){display:flex;flex-direction:column}.board .card:not(.wide):not(.trim) h2{flex:none}
+  .board .card:not(.wide):not(.trim) .row,.board .card:not(.wide):not(.trim) .muted{flex:1 1 0;min-height:0}.board .card .muted{padding-top:.3rem}
+  .board .meal .row{max-height:2.9rem;padding-top:0;padding-bottom:0}
+  .board .sub,.nar .ttx .sub,.sc small,.card h2 small,.board .tag,.board .tag.r,.nar.tt .tag.r,.board .pno,.board .wd .d,.board .pg{font-size:max(.82rem,10px)}
+  .board .side,.board .sc{min-height:0}.board .side{overflow:hidden}
+  .board .wide{display:flex;flex-direction:column}.board .wide h2{flex:none}.board .week{flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr)}.board .wd{min-height:0}
+  .it[hidden]{display:none}.more{display:inline-block;color:var(--soft);font-weight:800;white-space:nowrap}
 }
 @media (max-width:620px){.hero .hbtn{grid-column:1/-1}}
 @media (min-width:621px){.hero .ds{white-space:nowrap}.hbtn.in .bx{flex:0 0 auto}.hbtn.in .prog{flex:1 1 0;min-width:0}}
@@ -429,6 +441,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
     el.appendChild(card('tt', '오늘 시간표', B.tt ? B.tt.day + '요일' + (cur ? ' · 지금 ' + cur.p + '교시' : nxt ? ' · 다음 ' + nxt.p + '교시 ' + span5(nxt.p)[0] : S.bells && S.bells.n ? ' · ' + S.bells.n + '교시까지' : '') : '', B.tt ? B.tt.rows : null, '오늘은 수업이 없어요', function (x) {
       var q = span5(x.p); return h('div', { class: 'row' + (x === cur ? ' now' : q && q[1] <= now5 ? ' past' : '') }, h('span', { class: 'pno', text: String(x.p) }), h('span', { class: 'ttx' }, h('span', { class: 'l' }, h('b', { class: 'fit', text: x.subj }), x.changed ? h('span', { class: 'tag r', text: '바뀜' }) : null), h('span', { class: 'sub', text: (S.bells && S.bells.p[x.p] ? S.bells.p[x.p].slice(0, 2).filter(Boolean).join('~') + ' · ' : '') + x.teacher })));
     }));
+    if (B.tt && B.tt.rows.length) slots(el.lastChild, 7);   // 6교시까지인 날도 줄 높이가 같게
     var meal = card('meal', '오늘 급식', B.meal ? B.meal.cal : '', B.meal ? B.meal.menu : null, '오늘은 급식이 없어요', function (m) { return h('div', { class: 'row' }, h('b', { class: 'fit', text: m })); });
     if (B.meal && B.meal.menu.length > 8) meal.classList.add('many');
     el.appendChild(meal);
@@ -469,8 +482,9 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
     el.insertBefore(side, top.length ? top[top.length - 1].nextSibling : el.firstChild); set(side, top.length ? 2 : 4, top.length ? 6 : 12); if (!top.length) side.classList.add('flat');
     mid.forEach(function (c) { set(c, 4 / mid.length, 12 / mid.length); });
     low.forEach(function (c) { set(c, 4, 12 / low.length); });
-    var rows = function (L) { var a = ['auto']; if (mid.length) a.push('auto'); if (wk) a.push('auto'); return a.concat(L).join(' '); };
-    el.style.setProperty('--RP', rows(low.map(function (c) { return 'minmax(0,' + (c.querySelectorAll('.row').length || 1) + '.7fr)'; }))); el.style.setProperty('--RL', rows(low.length ? ['minmax(0,1fr)'] : []));
+    /* 칸 높이는 날마다 같아요: 내용과 상관없이 정해 둔 비율로만 나눠요 (숨긴 칸만큼은 남은 칸이 나눠 가져요) */
+    var f = function (n) { return 'minmax(0,' + n + 'fr)'; }, rows = function (a, b, c, L) { return [f(a)].concat(mid.length ? f(b) : [], wk ? f(c) : [], L).join(' '); };
+    el.style.setProperty('--RP', rows(34, 24.5, 19.5, low.map(function () { return f(11); }))); el.style.setProperty('--RL', rows(25, 15.6, 13.6, low.length ? [f(11.6)] : []));
   }
   /** 학사일정을 다른 주로 넘긴 뒤 2분 동안 아무도 안 만지면 이번 주로 돌아와요 */
   function weekIdle() { clearTimeout(S.wkT); if (S.wk) S.wkT = setTimeout(function () { S.wk = 0; paintBoard(); }, 120000); }
@@ -490,20 +504,29 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
   }
   var pgAt = 0;
   setInterval(function () { if (Date.now() - pgAt < 7500 || document.querySelector('.back.open')) return; [].forEach.call(document.querySelectorAll('.trim'), function (c) { if (c.turn) c.turn(); }); }, 8000);
-  /** 태블릿 한 화면 맞추기: 글씨를 20px 부터 한 단계씩 줄여 가며 모든 칸이 다 보이는 가장 큰 크기를 찾아요. 16px 보다 작아져야 하면 맨 아래 칸(소식 · 칭찬)은 들어가는 만큼씩 쪽으로 나눠 8초마다 넘겨요 (pageCard · 12px 까지) */
+  /** 태블릿 한 화면: 글씨와 칸 크기는 화면 크기로만 정해요. 내용이 많든 적든 늘 같은 크기 · 같은 자리예요 (꽉 찬 날을 기준으로 찾은 크기) */
   function fitScreen() {
-    var root = document.documentElement, bd = $('board');
-    root.style.fontSize = '';
-    if (bd && window.innerWidth > 620) {
-      var last = [].slice.call(bd.querySelectorAll('.trim')), all = [].slice.call(bd.querySelectorAll('.card,.sc,.sc .tx')), over = function (c) { return c.scrollHeight > c.clientHeight + 1; };
-      var cut = function () { return [].some.call(bd.querySelectorAll('.row>b'), function (e) { return e.scrollHeight > e.clientHeight + 2; }); };   // 공지 제목이 …로 잘리면 글씨를 한 단계 줄여 봐요 (16px 까지)
-      var ok = function (fs) { var neat = fitCells(); return !(fs > 14 && !neat) && !(fs > 16 && cut()) && bd.scrollHeight <= bd.clientHeight + 1 && (fs >= 15 ? !all.some(over) : last.every(function (c) { return c.clientHeight >= fs * (window.innerWidth >= 900 ? 7.6 : 6.9); })); };
-      root.classList.remove('tight');
-      for (var fs = 20; fs >= 12; fs -= 0.5) { root.style.fontSize = fs + 'px'; if (ok(fs)) break; }
-      if (fs < 14) { var f0 = fs; root.classList.add('tight'); for (fs = 16; fs >= 10.5; fs -= 0.5) { root.style.fontSize = fs + 'px'; if (ok(fs)) break; } if (fs <= f0 && f0 >= 12) { root.classList.remove('tight'); root.style.fontSize = f0 + 'px'; } }   // 띠가 붙어 자리가 모자라면 큰 단추를 한 줄로 낮춰요
-      last.forEach(function (c) { pageCard(c, over); });
-    }
+    var root = document.documentElement, bd = $('board'), W = window.innerWidth, H = window.innerHeight, wide = W > 620, land = W >= 900 && W > H, f = document.activeElement;
+    if (wide && f && /^(INPUT|TEXTAREA)$/.test(f.tagName) && root.style.fontSize) { fitAll(); return; }   // 글자판이 올라와 화면이 낮아져도 그대로 둬요
+    root.classList.toggle('tight', wide); root.style.fontSize = wide ? Math.max(10, Math.min(24, Math.floor(2 * (land ? Math.min(W / 92, H / 63) : Math.min(W / 56, H / 90))) / 2)) + 'px' : '';
+    if (bd && wide) [].forEach.call(bd.querySelectorAll('.trim'), function (c) { pageCard(c, function (x) { return x.scrollHeight > x.clientHeight + 1; }); });
     fitAll();
+  }
+  /** 내용이 칸보다 많을 때: 칸은 그대로 두고 그 칸의 글씨만 조금씩 줄여요 (10px까지) → 그래도 넘치면 공지는 …, 학사일정은 '외 몇 건' */
+  function boardFit() {
+    var bd = $('board'); if (!bd || window.innerWidth <= 620) return;
+    var Q = function (q, b) { return [].slice.call((b || bd).querySelectorAll(q)); }, over = function (e) { return e.scrollHeight > e.clientHeight + 1; };
+    var down = function (els, bad, min) { for (var g = 0; g < 40 && bad(); g++) { var hit = false; els.forEach(function (e) { var z = parseFloat(getComputedStyle(e).fontSize); if (z > min) { e.style.fontSize = Math.max(min, z - 0.5) + 'px'; hit = true; } }); if (!hit) return; } };
+    Q('.meal').forEach(function (c) { down(Q('.row>b', c), function () { return over(c) || Q('.row', c).some(over); }, 10); });
+    Q('.card:not(.tt):not(.meal):not(.trim) .row>b').forEach(function (b) {
+      b.style.webkitLineClamp = ''; var tall = function () { return b.offsetHeight > b.parentNode.clientHeight; };
+      down([b], function () { return b.scrollHeight > b.clientHeight + 2 || tall(); }, Math.max(10, parseFloat(getComputedStyle(b).fontSize) * 0.82)); if (tall()) b.style.webkitLineClamp = 1;   // 두 줄이 안 들어가는 낮은 줄은 한 줄 …
+    });
+    Q('.sc').forEach(function (c) { down(Q('.tx>b', c), function () { return over(c) || c.querySelector('.tx').offsetHeight > c.clientHeight; }, 10); });
+    var D = Q('.wd .d+div'); D.forEach(function (e) { e.style.fontSize = ''; Q('.it', e).forEach(function (x) { x.hidden = false; }); Q('.more', e).forEach(function (x) { e.removeChild(x); }); });
+    var bad = function (e) { return over(e.parentNode); };
+    down(D, function () { return D.some(bad); }, 10);
+    D.forEach(function (e) { if (!bad(e)) return; var I = Q('.it', e), n = I.length, m = h('span', { class: 'more' }); e.appendChild(m); while (n > 1 && bad(e)) { I[--n].hidden = true; m.textContent = '외 ' + (I.length - n) + '건'; } });
   }
   /** 띄어쓰기 없는 긴 낱말이 칸보다 넓으면 글씨를 1px씩 줄여 맞춰요 (10px까지) */
   var ruler = null;
@@ -522,6 +545,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
       while (size > 10) { ruler.style.fontSize = size + 'px'; if (ruler.offsetWidth <= room) break; size -= 0.5; }
       if (size < parseFloat(cs.fontSize)) e.style.fontSize = size + 'px';
     });
+    boardFit();
   }
   function refresh() {
     return call({ a: 'state' }).then(function (x) {
