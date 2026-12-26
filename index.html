@@ -159,6 +159,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
   .tight .board .two{grid-template-columns:repeat(2,minmax(0,1fr))}.tight .xb b{-webkit-line-clamp:1}.tight .hero .ds,.tight .hero .hbtn:not(.in) .ds{margin-top:0;font-size:max(.8rem,10px);line-height:1.25}.tight .hbtn,.tight .hbtn.in{padding-top:.4rem;padding-bottom:.4rem}.tight .hbtn .ic,.tight .hbtn.in .ic{width:2.4rem;height:2.4rem}.tight .xb,.tight .backbar{padding-top:.25rem;padding-bottom:.25rem}.tight .xb .ic{width:2rem;height:2rem}.tight .xb i,.tight .backbar i{padding-top:4px;padding-bottom:4px}.tight .top{padding-top:.25rem;padding-bottom:.25rem}
 }
 @media (max-width:620px){.hero .hbtn{grid-column:1/-1}}
+@media (min-width:621px){.hero .ds{white-space:nowrap}.hbtn.in .bx{flex:0 0 auto}.hbtn.in .prog{flex:1 1 0;min-width:0}}
 @media (max-width:1000px) and (min-width:621px){.hero .hbtn:not(.in){gap:.65rem;padding:.75rem .7rem;min-height:5.1rem}.hero .hbtn:not(.in) .ic{width:2.7rem;height:2.7rem;border-radius:.85rem}.hero .hbtn:not(.in) .ic svg{width:1.6rem;height:1.6rem}.hero .hbtn:not(.in) .tt{font-size:1.22rem}.hero .hbtn:not(.in) .ds{font-size:.82rem}}
 @media (max-width:620px){
   .hero{grid-template-columns:repeat(2,minmax(0,1fr))}.hbtn.out{grid-column:1/-1}.hbtn{padding:.8rem .85rem;gap:.65rem}.hbtn .ic{width:2.6rem;height:2.6rem}.hbtn .tt{font-size:1.15rem}
@@ -397,8 +398,8 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
     [['leaveds', false, '나가야 할 때 여기서 신청해요'], ['healthds', true, '아플 때 여기서 알려요']].forEach(function (k) {   // 칸마다 오늘 신청 건수 (조퇴·외출·결과 칸과 보건실 이용 칸은 따로 세요)
       var el = $(k[0]), all = (S.leaves || []).filter(function (x) { return (x.kind === '보건실 이용') === k[1]; });
       var lw = all.filter(function (x) { return x.status === '대기'; }).length, lr = all.filter(function (x) { return x.status === '재시도 요청'; }).length;
-var ct = $(k[0].replace('ds', 'ct')); if (el) el.textContent = k[2];   // 설명은 늘 그대로 · 건수는 제목 옆에
-      if (ct) { ct.hidden = !all.length; ct.textContent = all.length + '건' + (lw ? ' · 대기 ' + lw : lr ? ' · 재시도 ' + lr : ''); ct.title = '오늘 신청 ' + all.length + '건'; }
+      var ct = $(k[0].replace('ds', 'ct')); if (el) el.textContent = k[2];   // 설명은 늘 그대로 · 건수는 제목 옆에
+      if (ct) { ct.hidden = !all.length; ct.full = [all.length + '건' + (lw ? ' · 대기 ' + lw : lr ? ' · 재시도 ' + lr : ''), lw ? '대기 ' + lw : lr ? '재시도 ' + lr : '', all.length + '건']; ct.title = '오늘 신청 ' + all.length + '건'; }
     });
     var cb = $('call'), cd = $('callds');
     if (cb) { cb.className = 'hbtn call k-call' + (S.calls.length ? ' on' : ''); cd.hidden = !S.calls.length; callFit(); var cc = $('callct'); if (cc) { cc.hidden = !S.calls.length; cc.textContent = S.calls.length + '명'; } }
@@ -850,6 +851,7 @@ var ct = $(k[0].replace('ds', 'ct')); if (el) el.textContent = k[2];   // 설명
   }
   function fitCells() {
     var neat = true; callFit();
+    ['leavect', 'healthct'].forEach(function (k) { var e = $(k), t; if (!e || e.hidden || !e.full) return; t = e.parentNode.firstChild; t.style.fontSize = ''; e.full.filter(Boolean).some(function (x) { e.textContent = x; return t.scrollWidth <= t.clientWidth; }); });   // 건수 표시가 길어 제목을 누르면 짧게 (제목이 먼저예요)
     [].forEach.call(document.querySelectorAll('.sc .tx>b'), function (b) {
       var U = [].slice.call(b.querySelectorAll('u')), cs, z0, w, z, lim = b.parentNode.parentNode.classList.contains('long') ? 3 : 2; b.style.fontSize = ''; b.classList.remove('one'); if (!U.length) return;
       z0 = parseFloat(getComputedStyle(b).fontSize); w = b.clientWidth - 1; cs = getComputedStyle(b);
