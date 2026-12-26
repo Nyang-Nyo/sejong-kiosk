@@ -81,7 +81,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
 .row>b{font-weight:800;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .row.ghost{visibility:hidden}
 .row .sub{color:var(--soft);font-size:.88rem;font-weight:600;margin-left:auto;flex:none;padding-left:.3rem;font-variant-numeric:tabular-nums}
-.tag{flex:none;width:4.3em;text-align:center;overflow:hidden;text-overflow:ellipsis;background:var(--pale);color:#9A3B00;border-radius:.45rem;padding:.1rem .3rem;font-size:.82rem;font-weight:800}
+.tag{flex:none;width:4.9em;text-align:center;overflow:hidden;text-overflow:ellipsis;background:var(--pale);color:#9A3B00;border-radius:.45rem;padding:.1rem .3rem;font-size:.82rem;font-weight:800}
 .tag.none{visibility:hidden}
 .tag.r{width:auto;padding:.1rem .5rem;background:#FDE4E0;color:#B3261E}
 .txt{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
@@ -402,7 +402,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
       return h('div', { class: 'row' }, h('span', { class: 'tag' + (x.tag ? '' : ' none'), text: x.tag }), h('b', { class: 'fit', text: x.title }));
     }), 4));
     el.appendChild(slots(card('', '학년 공지', S.cls ? S.cls.name.split(' ')[0] : '', B.gnotice, '학년 공지가 없어요', function (x) {
-      return h('div', { class: 'row' }, h('span', { class: 'tag' + (x.tag ? '' : ' none'), text: x.tag }), h('b', { class: 'fit', text: x.title }), h('span', { class: 'sub', text: x.date }));
+      return h('div', { class: 'row' }, h('span', { class: 'tag' + (x.tag ? '' : ' none'), text: x.tag }), h('b', { class: 'fit', text: x.title }), h('span', { class: 'sub', text: String(x.date || '').slice(-5).replace('-', '/') }));
     }), 4));
     var W = B.weeks && B.weeks.length ? B.weeks : (B.week ? [B.week] : null);
     if (W && S.wk >= W.length) S.wk = 0;
@@ -443,7 +443,8 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
     root.style.fontSize = '';
     if (bd && window.innerWidth > 620) {
       var last = [].slice.call(bd.querySelectorAll('.trim')), all = [].slice.call(bd.querySelectorAll('.card')), over = function (c) { return c.scrollHeight > c.clientHeight + 1; };
-      var ok = function (fs) { return bd.scrollHeight <= bd.clientHeight + 1 && (fs >= 15 ? !all.some(over) : last.every(function (c) { return c.clientHeight >= fs * (window.innerWidth >= 900 ? 7.6 : 6); })); };
+      var cut = function () { return [].some.call(bd.querySelectorAll('.row>b'), function (e) { return e.scrollHeight > e.clientHeight + 2; }); };   // 공지 제목이 …로 잘리면 글씨를 한 단계 줄여 봐요 (16px 까지)
+      var ok = function (fs) { return !(fs > 16 && cut()) && bd.scrollHeight <= bd.clientHeight + 1 && (fs >= 15 ? !all.some(over) : last.every(function (c) { return c.clientHeight >= fs * (window.innerWidth >= 900 ? 7.6 : 6); })); };
       for (var fs = 20; fs >= 12; fs -= 0.5) { root.style.fontSize = fs + 'px'; if (ok(fs)) break; }
       last.forEach(function (c) { var rows = c.querySelectorAll('.row'), n = rows.length; c.classList.remove('one'); while (n > 1 && over(c)) { n--; rows[n].parentNode.removeChild(rows[n]); } if (over(c)) c.classList.add('one'); });
     }
@@ -452,6 +453,7 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
   /** 띄어쓰기 없는 긴 낱말이 칸보다 넓으면 글씨를 1px씩 줄여 맞춰요 (10px까지) */
   var ruler = null;
   function fitAll() {
+    [].forEach.call(document.querySelectorAll('.tag,.pill'), function (e) { e.style.fontSize = ''; for (var z = parseFloat(getComputedStyle(e).fontSize); z > 10 && e.scrollWidth > e.clientWidth; ) { z -= 0.5; e.style.fontSize = z + 'px'; } });   // 말머리 · 출석 수는 통째로 한 줄에
     if (!ruler) { ruler = document.createElement('span'); ruler.style.cssText = 'position:absolute;left:-9999px;top:0;white-space:nowrap;visibility:hidden'; document.body.appendChild(ruler); }
     [].forEach.call(document.querySelectorAll('.fit'), function (e) {
       e.style.fontSize = '';
