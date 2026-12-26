@@ -755,11 +755,14 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
    *  첫 화면의 초록 줄(돌아올 시간이 지나면 빨간 줄)이나 조퇴·외출·결과 › 내 이름에서 누를 수 있어요. */
   function skewOf(now) { var p = String(now || '').split(':'); if (p.length < 3) return; var d = new Date(), a = d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds(), k = Number(p[0]) * 3600 + Number(p[1]) * 60 + Number(p[2]) - a; S.skew = Math.abs(k) > 43200 ? 0 : k * 1000; }
   function clockNow() { var d = new Date(Date.now() + S.skew); return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); }   // 서버 시계에 맞춘 지금
-  function isOut(x) { return x.status === '승인' && !!x.from && !x.ret && clockNow() >= x.from; }
+  var HXEND = 60;   // 보건실 이용은 60분이 지나면 저절로 풀려요 (서버 Leave.gs HX.END)
+  function hxOver(x) { if (x.kind !== LV_HEALTH || !x.from || x.ret) return false; function s(t) { var p = t.split(':'); return p[0] * 3600 + p[1] * 60 + Number(p[2] || 0); } return s(clockNow()) - s(x.from) >= HXEND * 60; }
+  function isOut(x) { return x.status === '승인' && !!x.from && !x.ret && clockNow() >= x.from && !hxOver(x); }
   function isLateBack(x) { return isOut(x) && !!x.due && clockNow() >= x.due; }
   /** 이름 칸 · 내 신청 줄에 보일 지금 상태 ('' 이면 원래 글) */
   function lvNow(x) {
     if (x.status !== '승인' || !x.from) return ''; var k = x.kind === LV_HEALTH ? '보건실' : x.kind;
+    if (hxOver(x)) return '보건실 끝';
     return x.ret ? (x.home ? '집에 감' : '복귀 ' + x.ret.slice(0, 5)) : !isOut(x) ? k + ' 예정' : isLateBack(x) ? '복귀 늦음' : k + '중';
   }
   function nameOf(no) { var s = S.students.filter(function (y) { return y.no === no; })[0]; return s ? s.name : ''; }
