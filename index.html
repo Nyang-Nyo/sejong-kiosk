@@ -108,6 +108,8 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
 .trim .txt{flex:1 1 0;font-size:1rem;font-weight:600;line-height:1.42}
 .trim .sub{width:3.6em;text-align:center;padding:0;line-height:1.7}
 .trim.one .row .txt{-webkit-line-clamp:1}
+.row.off{display:none}.row.endv{border-bottom-color:transparent}
+.pg{margin-left:auto;padding:.12rem .7rem;border-radius:99px;background:var(--pale);border:1px solid var(--e);color:#9A3B00;font-size:.82rem;font-weight:800;line-height:1.35;white-space:nowrap;font-variant-numeric:tabular-nums}
 .chip{display:inline-block;margin:0 6px 6px 0;padding:5px 10px;border-radius:9px;background:#E9F8EF;border:1px solid #8FD3AA;color:#14532D;font-weight:700;font-size:.92rem}
 .chip.late{background:#15803D;border-color:#15803D;color:#fff}
 /* 태블릿: 스크롤 없이 한 화면 — 화면 높이에 맞춰 칸을 나누고, 글씨는 들어가는 만큼 크게 (fitScreen 20 → 12px) · 자리 나누기는 layout 이 --RP(세로) · --RL(가로) 로 정해요 */
@@ -437,16 +439,32 @@ h1,h2,h3,.tt,.ds,.who,.big,.wd,.row b,.msg,.muted{text-wrap:balance}
   }
   /** 학사일정을 다른 주로 넘긴 뒤 2분 동안 아무도 안 만지면 이번 주로 돌아와요 */
   function weekIdle() { clearTimeout(S.wkT); if (S.wk) S.wkT = setTimeout(function () { S.wk = 0; paintBoard(); }, 120000); }
-  /** 태블릿 한 화면 맞추기: 글씨를 20px 부터 한 단계씩 줄여 가며 모든 칸이 다 보이는 가장 큰 크기를 찾아요. 16px 보다 작아져야 하면 맨 아래 칸(소식 · 칭찬)은 들어가는 줄까지만 보여요 (12px 까지) */
+  /** 소식 · 칭찬합니다: 다 안 들어가면 쪽으로 나눠 8초마다 다음 글로 넘겨요 (칸을 누르면 바로 다음 쪽 · 창이 열려 있으면 멈춰요) */
+  var PG = {};
+  function pageCard(c, over) {
+    var rows = [].slice.call(c.querySelectorAll('.row')), n = rows.length, k = c.querySelector('h2').firstChild.textContent, h2 = c.querySelector('h2'), old = c.querySelector('.pg'), P = [];
+    var show = function (a, b) { rows.forEach(function (e, i) { e.classList.toggle('off', i < a || i >= b); e.classList.toggle('endv', i === b - 1); }); };
+    if (old) h2.removeChild(old); c.classList.remove('one'); c.onclick = null; c.turn = null; show(0, n);
+    if (n < 1 || !over(c)) return;
+    if (n > 1) h2.appendChild(h('span', { class: 'pg', text: '1 / 1' }));
+    var cut = function () { P = []; for (var i = 0, j, tall = false; i < n; i = j) { j = i + 1; show(i, j); if (over(c)) tall = true; while (j < n) { show(i, j + 1); if (over(c)) break; j++; } P.push([i, j]); } return tall; };
+    if (cut()) { c.classList.add('one'); cut(); }
+    var put = function () { var x = Math.min(PG[k] || 0, P.length - 1); PG[k] = x; show(P[x][0], P[x][1]); var g = c.querySelector('.pg'); if (g) g.textContent = (x + 1) + ' / ' + P.length + ' ▶'; };
+    if (P.length < 2) { var g = c.querySelector('.pg'); if (g) h2.removeChild(g); show(0, n); return; }
+    c.turn = function () { PG[k] = ((PG[k] || 0) + 1) % P.length; put(); }; c.onclick = function () { c.turn(); pgAt = Date.now(); }; put();
+  }
+  var pgAt = 0;
+  setInterval(function () { if (Date.now() - pgAt < 7500 || document.querySelector('.back.open')) return; [].forEach.call(document.querySelectorAll('.trim'), function (c) { if (c.turn) c.turn(); }); }, 8000);
+  /** 태블릿 한 화면 맞추기: 글씨를 20px 부터 한 단계씩 줄여 가며 모든 칸이 다 보이는 가장 큰 크기를 찾아요. 16px 보다 작아져야 하면 맨 아래 칸(소식 · 칭찬)은 들어가는 만큼씩 쪽으로 나눠 8초마다 넘겨요 (pageCard · 12px 까지) */
   function fitScreen() {
     var root = document.documentElement, bd = $('board');
     root.style.fontSize = '';
     if (bd && window.innerWidth > 620) {
       var last = [].slice.call(bd.querySelectorAll('.trim')), all = [].slice.call(bd.querySelectorAll('.card')), over = function (c) { return c.scrollHeight > c.clientHeight + 1; };
       var cut = function () { return [].some.call(bd.querySelectorAll('.row>b'), function (e) { return e.scrollHeight > e.clientHeight + 2; }); };   // 공지 제목이 …로 잘리면 글씨를 한 단계 줄여 봐요 (16px 까지)
-      var ok = function (fs) { return !(fs > 16 && cut()) && bd.scrollHeight <= bd.clientHeight + 1 && (fs >= 15 ? !all.some(over) : last.every(function (c) { return c.clientHeight >= fs * (window.innerWidth >= 900 ? 7.6 : 6); })); };
+      var ok = function (fs) { return !(fs > 16 && cut()) && bd.scrollHeight <= bd.clientHeight + 1 && (fs >= 15 ? !all.some(over) : last.every(function (c) { return c.clientHeight >= fs * (window.innerWidth >= 900 ? 7.6 : 6.9); })); };
       for (var fs = 20; fs >= 12; fs -= 0.5) { root.style.fontSize = fs + 'px'; if (ok(fs)) break; }
-      last.forEach(function (c) { var rows = c.querySelectorAll('.row'), n = rows.length; c.classList.remove('one'); while (n > 1 && over(c)) { n--; rows[n].parentNode.removeChild(rows[n]); } if (over(c)) c.classList.add('one'); });
+      last.forEach(function (c) { pageCard(c, over); });
     }
     fitAll();
   }
