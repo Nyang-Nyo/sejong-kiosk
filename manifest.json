@@ -8,8 +8,8 @@
   "display_override": ["fullscreen", "standalone"],
   "orientation": "portrait",
   "lang": "ko",
-  "background_color": "#f6f3ec",
-  "theme_color": "#f6f3ec",
+  "background_color": "#FFF7EF",
+  "theme_color": "#3A1D08",
   "icons": [
     {
       "src": "icon-192.png",
